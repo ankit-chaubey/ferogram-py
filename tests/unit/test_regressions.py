@@ -28,7 +28,7 @@ filters = importlib.import_module("ferogram.filters")
 keyboards = importlib.import_module("ferogram.keyboards")
 updates = importlib.import_module("ferogram.updates")
 proxy = importlib.import_module("ferogram.raw.proxy")
-media = importlib.import_module("ferogram.methods.media")
+media = importlib.import_module("ferogram.methods.media.locate")
 from ferogram.client import Client  # noqa: E402
 
 SCHEMA = schema._SCHEMA

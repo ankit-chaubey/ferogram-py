@@ -1,0 +1,245 @@
+# Copyright (c) Ankit Chaubey <ankitchaubey.dev@gmail.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# ferogram is a high-performance Telegram MTProto framework written in Rust.
+# ferogram-py is a Python MTProto library powered by ferogram, delivering
+# native Rust performance through a clean and Pythonic API for building
+# Telegram clients, bots, and applications.
+#
+# Rust: https://github.com/ankit-chaubey/ferogram
+# Python: https://github.com/ankit-chaubey/ferogram-py
+#
+# If you use or modify this code, keep this notice at the top of the file
+# and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
+
+"""The Client class."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from typing import Any
+
+from .._ferogram import DcConnection, MessageBox
+from .._ferogram import FileSession, MemorySession, StringSession, SqliteSession, CustomSession
+from .._internal import (
+    _parse_proxy_link,
+    _ALL_EVENTS, _APP_VERSION, _DEVICE_MODEL, _LANG_CODE, _LANG_PACK,
+    _SYSTEM_LANG, _SYSTEM_VERSION, _ClientLoggerAdapter, _Handler, _log, _session_tag,
+)
+from ..raw import tl as _tl
+from ..raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
+from ..raw.proxy import PeerCache, RawProxy
+from ..transfer import TransferLimits
+from ..types import ParseMode
+from .handlers import HandlerMixin
+from .dispatch import DispatchMixin
+from .update_loops import UpdateLoopMixin
+from .connection import ConnectionMixin
+from .entities import EntityMixin
+from .persistence import PersistenceMixin
+from .lifecycle import LifecycleMixin
+from ..methods import (
+    AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethods,
+    ParticipantMethods, InviteMethods, MediaMethods, BotMethods,
+)
+from ..rich import _RichMixin
+
+
+class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, EntityMixin, PersistenceMixin, LifecycleMixin, AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethods, ParticipantMethods, InviteMethods, MediaMethods, BotMethods, _RichMixin):
+    def __init__(
+        self,
+        session: "str | FileSession | MemorySession | StringSession | SqliteSession | CustomSession" = "ferogram",
+        *,
+        api_id: int | None = None,
+        api_hash: str | None = None,
+        bot_token: str | None = None,
+        phone: str | None = None,
+        password: str | None = None,
+        proxy: str | None = None,
+        proxy_secret: str | None = None,
+        proxy_link: str | None = None,
+        domain: str | None = None,
+        transport: str | None = None,
+        test_mode: bool = False,
+        dc_id: int = 0,
+        allow_ipv6: bool = False,
+        dc_addr: str | None = None,
+        resilient_connect: bool = False,
+        catch_up: bool = False,
+        pfs: bool = False,
+        future_auth_token: bytes | None = None,
+        device: str | None = None,
+        system_version: str | None = None,
+        app_version: str | None = None,
+        lang_code: str | None = None,
+        system_lang_code: str | None = None,
+        lang_pack: str | None = None,
+        session_string: str | None = None,
+        update_queue_capacity: int | None = None,
+        update_overflow: str | None = "drop_oldest",
+        parse_mode: ParseMode | str | None = None,
+        workers: int = 4,
+        flood_sleep_threshold: int = 60,
+        transfer_limits: "TransferLimits | None" = None,
+    ) -> None:
+        self.session                  = session
+        self._log                     = _ClientLoggerAdapter(_log, {"client": _session_tag(session, session_string)})
+        self.api_id                   = api_id or int(os.environ.get("API_ID", 0)) or None
+        self.api_hash                 = api_hash or os.environ.get("API_HASH")
+        self.bot_token                = bot_token or os.environ.get("BOT_TOKEN")
+        self._phone                   = phone
+        self._password                = password
+        self.proxy                    = proxy
+        # `proxy_secret` only configures the AES-obfuscation secret used
+        # together with `transport="obfuscated"`/`"padded_intermediate"`.
+        # It does not address a proxy on its own - `proxy` above is a SOCKS5
+        # relay, unrelated to MTProxy. Pass a full `tg://proxy?...` link via
+        # `proxy_link` instead for the common case; it derives dc_addr,
+        # transport, and proxy_secret from the link for you.
+        self.proxy_secret             = proxy_secret
+        # "full" (default), "abridged", "intermediate", "http",
+        # "obfuscated", "padded_intermediate", or "fastest" (races a couple
+        # of built-in transports on a fresh handshake only; a resumed
+        # connection with a saved key ignores this and reuses whatever
+        # transport it was established on).
+        self.transport                = transport
+        # SNI hostname presented in the fake TLS ClientHello. Only used (and
+        # required) when `transport="faketls"`; ignored for every other
+        # transport.
+        self.domain                   = domain
+        self.test_mode                = test_mode
+        # 0 = auto (session's persisted home DC, else DC2). Only applied on
+        # the initial connect in start() - _migrate() and worker
+        # connections always target an explicit DC of their own.
+        self._dc_id_override          = dc_id
+        self.allow_ipv6               = allow_ipv6
+        self.dc_addr                  = dc_addr
+        if proxy_link:
+            # An MTProxy link dictates its own address and transport, same
+            # as ferogram's Rust `ClientBuilder.proxy_link()` - it wins over
+            # any `dc_addr`/`transport`/`proxy_secret`/`domain` passed
+            # alongside it. Connecting to the proxy's host:port with the
+            # transport it requires is functionally identical to the Rust
+            # core's dedicated MTProxy path: both just apply the same
+            # obfuscated/padded-intermediate/faketls framing to whatever
+            # address gets dialed.
+            derived = _parse_proxy_link(proxy_link)
+            self.dc_addr      = derived["dc_addr"]
+            self.transport    = derived["transport"]
+            self.proxy_secret = derived["proxy_secret"]
+            self.domain       = derived["domain"]
+        self.resilient_connect        = resilient_connect
+        self.catch_up                 = catch_up
+        self.pfs                      = pfs
+        # Seeds a future_auth_token for fast re-login on the very first
+        # connect, for stateless setups that store the token themselves
+        # instead of relying on the session file. Only applied if the
+        # session doesn't already have one persisted - see start().
+        self._future_auth_token       = future_auth_token
+        self.device                   = device or _DEVICE_MODEL
+        self.system_version           = system_version or _SYSTEM_VERSION
+        self.app_version              = app_version or _APP_VERSION
+        self.lang_code                = lang_code or _LANG_CODE
+        self.system_lang_code         = system_lang_code or _SYSTEM_LANG
+        self.lang_pack                = lang_pack or _LANG_PACK
+        self.session_string           = session_string
+        self.update_queue_capacity    = update_queue_capacity
+        self.update_overflow          = update_overflow
+        self.parse_mode               = parse_mode
+        self._workers                 = workers
+        self._flood_sleep_threshold   = flood_sleep_threshold
+        self._transfer_limits         = transfer_limits or TransferLimits()
+        # Bounds total worker connections open at once across every
+        # concurrent upload/download this client is running - mirrors the
+        # Rust core's `max_tcp_connections` (the "city-wide speed limit").
+        self._transfer_semaphore      = asyncio.Semaphore(self._transfer_limits.max_tcp_connections)
+        self._conn: DcConnection | None = None
+        self._migrate_lock = asyncio.Lock()
+        self._seen_entities: set[bytes] = set()
+        self._event_by_cid: dict[int, str] = {}
+        self._me_username: str | None = None
+        self._dropped_updates = 0
+        self._diff_failures = 0
+        self._frame_pump_task: asyncio.Task | None = None
+        # Periodic flush of the peer access-hash cache to the session file.
+        # Mirrors the Rust core's dirty-flag + 60s interval snapshot saver:
+        # the cache changes far more often than it's worth hitting disk for,
+        # so writes are batched instead of happening on every new peer.
+        self._peer_cache_save_task: asyncio.Task | None = None
+        self._peer_cache_save_interval = 60
+        self._dc_id: int = 0
+        # DCs we've already bound a worker connection's auth key to via
+        # auth.importAuthorization this process run (export tokens are
+        # single-use, so this is only ever done once per foreign DC).
+        self._auth_imported_dcs: set[int] = set()
+        # DcConnection.connect() loads + saves the session file on every
+        # call. Worker connections for parallel transfers are opened one at
+        # a time under this lock so two opens can't race that load/save
+        # cycle and clobber each other's auth key entries.
+        self._worker_conn_lock = asyncio.Lock()
+        self._handlers: dict[str, dict[int, list[_Handler]]] = {
+            e: {} for e in _ALL_EVENTS
+        }
+        # _dispatch() runs on every incoming update and needs handler groups
+        # in ascending order; handlers are registered once at startup but
+        # dispatched at update-rate, so cache the sort instead of redoing
+        # it per update. Invalidated in _add_handler().
+        self._handler_groups_sorted: dict[str, list[int]] = {}
+        self._update_queue: asyncio.Queue | None = None
+        self._peer_cache = PeerCache()
+        self._entities: dict[tuple[str, int], dict] = {}
+        # Owns pts/qts/date/seq + per-channel pts and does the actual gap
+        # detection/buffering (see ferogram-msgbox). Lives here, not on
+        # DcConnection, so it survives a DC migration - `start()`/`_migrate()`
+        # rebind it to whichever connection is current via
+        # `conn.bind_message_box(self._message_box)`.
+        self._message_box = MessageBox()
+        self.raw = RawProxy(self)
+
+    def _resolve_pm(self, local: ParseMode | str | None) -> ParseMode | None:
+        mode = local if local is not None else self.parse_mode
+        return None if mode in (None, "", "none") else ParseMode(mode)
+
+    def _parse_text(self, text: str, parse_mode: ParseMode | str | None) -> tuple[str, list]:
+        mode = self._resolve_pm(parse_mode)
+        if mode is ParseMode.MARKDOWN:
+            return _tl.parse_markdown(text)
+        if mode is ParseMode.HTML:
+            return _tl.parse_html(text)
+        return text, []
+
+    def _require_creds(self) -> tuple[int, str]:
+        if not self.api_id or not self.api_hash:
+            raise ValueError("api_id and api_hash required.")
+        return self.api_id, self.api_hash
+
+    @property
+    def _client(self) -> "Client":
+        # self._client kept for compat; returns self
+        return self
+
+    def _require_conn(self) -> DcConnection:
+        if self._conn is None:
+            raise RuntimeError("Call await app.start() first.")
+        return self._conn
+
+    async def invoke(self, func: Any) -> dict:
+        if hasattr(func, "to_bytes"):
+            tl_bytes = func.to_bytes()
+        elif isinstance(func, dict):
+            tl_bytes = _tl.serialize(func, _SCHEMA)
+        else:
+            tl_bytes = _tl.serialize_object(func.to_dict(), _SCHEMA)
+        conn = self._require_conn()
+        resp_bytes = await conn.rpc_call(tl_bytes)
+        result = _tl.deserialize(resp_bytes, _SCHEMA_BY_CID)
+        self._populate_cache(result)
+        return result
+
+    async def __call__(self, func: Any) -> dict:
+        return await self.invoke(func)
+
+    def __repr__(self) -> str:
+        state = "connected" if self._conn else "disconnected"
+        return f"Client(session={self.session!r}, {state})"

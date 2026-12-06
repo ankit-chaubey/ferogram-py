@@ -1,0 +1,153 @@
+# Copyright (c) Ankit Chaubey <ankitchaubey.dev@gmail.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# ferogram is a high-performance Telegram MTProto framework written in Rust.
+# ferogram-py is a Python MTProto library powered by ferogram, delivering
+# native Rust performance through a clean and Pythonic API for building
+# Telegram clients, bots, and applications.
+#
+# Rust: https://github.com/ankit-chaubey/ferogram
+# Python: https://github.com/ankit-chaubey/ferogram-py
+#
+# If you use or modify this code, keep this notice at the top of the file
+# and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
+
+"""Sending media messages."""
+
+from __future__ import annotations
+
+import os
+
+from ..._internal import _rand_i64
+from ...transfer import (
+    _AUDIO_MIME,
+    _STICKER_MIME,
+    _VIDEO_MIME,
+    _VOICE_MIME,
+)
+from ...types import Message, ParseMode, Peer
+
+
+class SendMediaMethods:
+    async def send_photo(self, peer: Peer, path: str, caption: str = "", *,
+                         parse_mode: ParseMode | str | None = None,
+                         reply_to: int | None = None) -> Message:
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"No such file: {path!r}")
+        plain_cap, cap_entities = self._parse_text(caption, parse_mode)
+        input_peer = await self._resolve_peer(peer)
+        file_input = await self.upload_file(path)
+        req: dict = {
+            "_": "messages.sendMedia",
+            "peer": input_peer,
+            "media": {"_": "inputMediaUploadedPhoto", "file": file_input},
+            "message": plain_cap,
+            "random_id": _rand_i64(),
+        }
+        if cap_entities:
+            req["entities"] = cap_entities
+        if reply_to is not None:
+            req["reply_to"] = {"_": "inputReplyToMessage", "reply_to_msg_id": reply_to}
+        resp = await self._rpc(req)
+        return self._extract_sent_message(resp, text=plain_cap, peer_id=input_peer)
+
+    async def send_file(self, peer: str, path: str, caption: str = "", mime_type: str | None = None, *,
+                        parse_mode: ParseMode | str | None = None) -> dict:
+        return await self.send_document(peer, path, caption, mime_type, parse_mode=parse_mode)
+
+    async def send_document(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
+                             parse_mode: ParseMode | str | None = None,
+                             reply_to: int | None = None) -> Message:
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"No such file: {path!r}")
+        plain_cap, cap_entities = self._parse_text(caption, parse_mode)
+        input_peer = await self._resolve_peer(peer)
+        file_input = await self.upload_file(path)
+        if mime_type is None:
+            mime_type = "application/octet-stream"
+        req: dict = {
+            "_": "messages.sendMedia",
+            "peer": input_peer,
+            "media": {
+                "_": "inputMediaUploadedDocument",
+                "file": file_input,
+                "mime_type": mime_type,
+                "attributes": [{"_": "documentAttributeFilename", "file_name": os.path.basename(path)}],
+            },
+            "message": plain_cap,
+            "random_id": _rand_i64(),
+        }
+        if cap_entities:
+            req["entities"] = cap_entities
+        if reply_to is not None:
+            req["reply_to"] = {"_": "inputReplyToMessage", "reply_to_msg_id": reply_to}
+        resp = await self._rpc(req)
+        return self._extract_sent_message(resp, text=plain_cap, peer_id=input_peer)
+
+    async def send_audio(self, peer: str, path: str, caption: str = "") -> dict:
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"No such file: {path!r}")
+        return await self.send_document(peer, path, caption, _AUDIO_MIME)
+
+    async def send_video(self, peer: str, path: str, caption: str = "") -> dict:
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"No such file: {path!r}")
+        return await self.send_document(peer, path, caption, _VIDEO_MIME)
+
+    async def send_voice(self, peer: str, path: str, caption: str = "") -> dict:
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"No such file: {path!r}")
+        return await self.send_document(peer, path, caption, _VOICE_MIME)
+
+    async def send_sticker(self, peer: str, path: str) -> dict:
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"No such file: {path!r}")
+        return await self.send_document(peer, path, "", _STICKER_MIME)
+
+    @staticmethod
+    def _detect_mime(path: str) -> str:
+        """Detect MIME from magic bytes (first 64 bytes) then fall back to extension."""
+        import mimetypes
+        header = b""
+        try:
+            with open(path, "rb") as fh:
+                header = fh.read(64)
+        except OSError:
+            pass
+        if header[:4] == b"RIFF" and len(header) >= 12:
+            riff = {b"WEBP": "image/webp", b"WAVE": "audio/wav", b"AVI ": "video/x-msvideo"}.get(header[8:12])
+            if riff:
+                return riff
+        if header[4:8] == b"ftyp":
+            brand = header[8:12]
+            if brand in (b"M4A ", b"M4B "):
+                return "audio/mp4"
+            if brand == b"qt  ":
+                return "video/quicktime"
+            if brand in (b"heic", b"heix", b"mif1"):
+                return "image/heic"
+            return "video/mp4"
+        sigs: list[tuple[bytes, str]] = [
+            (b"\x89PNG",          "image/png"),
+            (b"\xff\xd8\xff",     "image/jpeg"),
+            (b"GIF8",             "image/gif"),
+            (b"\x1aE\xdf\xa3",    "video/webm"),
+            (b"OggS",             "audio/ogg"),
+            (b"ID3",              "audio/mpeg"),
+            (b"\xff\xfb",         "audio/mpeg"),
+            (b"\xff\xf3",         "audio/mpeg"),
+            (b"fLaC",             "audio/flac"),
+            (b"%PDF",             "application/pdf"),
+            (b"PK\x03\x04",       "application/zip"),
+            (b"\x1f\x8b",         "application/gzip"),
+            (b"BZh",              "application/x-bzip2"),
+            (b"\xfd7zXZ",         "application/x-xz"),
+            (b"7z\xbc\xaf'\x1c", "application/x-7z-compressed"),
+            (b"Rar!",             "application/x-rar-compressed"),
+        ]
+        for sig, mime in sigs:
+            if header.startswith(sig):
+                return mime
+        # Extension fallback
+        guessed, _ = mimetypes.guess_type(path)
+        return guessed or "application/octet-stream"

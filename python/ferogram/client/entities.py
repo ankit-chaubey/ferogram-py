@@ -1,0 +1,91 @@
+# Copyright (c) Ankit Chaubey <ankitchaubey.dev@gmail.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# ferogram is a high-performance Telegram MTProto framework written in Rust.
+# ferogram-py is a Python MTProto library powered by ferogram, delivering
+# native Rust performance through a clean and Pythonic API for building
+# Telegram clients, bots, and applications.
+#
+# Rust: https://github.com/ankit-chaubey/ferogram
+# Python: https://github.com/ankit-chaubey/ferogram-py
+#
+# If you use or modify this code, keep this notice at the top of the file
+# and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
+
+"""Peer resolution and the entity cache."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ..raw.proxy import resolve_peer as _resolve_peer_fn
+from ..types import Message
+
+
+class EntityMixin:
+    async def _resolve_peer(self, peer: Any) -> dict:
+        return await _resolve_peer_fn(self, peer)
+
+    def _extract_sent_message(self, resp: dict, *, text: str = "",
+                               peer_id: dict | None = None) -> Message:
+        """Build a bound Message from a sendMessage/sendMedia RPC response.
+
+        Telegram replies to these calls with either an Updates container
+        (carrying the full message) or a slimmer updateShortSentMessage
+        (id/date/media only, no echoed text/peer). Either way the caller
+        gets back a real Message with .id, .reply(), etc. instead of a
+        bare dict.
+        """
+        t = resp.get("_", "")
+        if t in ("updates", "updatesCombined"):
+            self._populate_cache(resp)
+            for u in resp.get("updates") or []:
+                if u.get("_") in ("updateNewMessage", "updateNewChannelMessage",
+                                   "updateNewScheduledMessage"):
+                    msg = Message.from_tl(u.get("message") or {})
+                    msg._client = self
+                    return msg
+        if t != "updateShortSentMessage":
+            self._log.warning("_extract_sent_message: unrecognised response type %r, constructing minimal Message", t)
+        msg = Message.from_tl({
+            "_": "message", "id": resp.get("id", 0), "message": text, "peer_id": peer_id or {},
+            "date": resp.get("date", 0), "media": resp.get("media"),
+            "entities": resp.get("entities"), "out": resp.get("out", True),
+        })
+        msg._client = self
+        return msg
+
+    def _populate_cache(self, obj: Any) -> None:
+        if not isinstance(obj, dict):
+            return
+        for u in obj.get("users") or []:
+            if not isinstance(u, dict):
+                continue
+            self._remember("user", u)
+            if u.get("min"):
+                continue
+            uid = u.get("id")
+            ah  = u.get("access_hash")
+            if uid is not None and ah is not None:
+                self._peer_cache.store_user(uid, ah)
+        for ch in obj.get("chats") or []:
+            self._remember(self._chat_kind(ch), ch)
+            self._peer_cache.store_chat_entity(ch)
+
+    @staticmethod
+    def _chat_kind(ch: Any) -> str:
+        t = ch.get("_", "") if isinstance(ch, dict) else ""
+        return "channel" if t.startswith(("channel", "community")) else "chat"
+
+    def _remember(self, kind: str, entity: dict) -> None:
+        eid = entity.get("id")
+        if eid is None:
+            return
+        store = self._entities
+        old = store.get((kind, eid))
+        if old is not None and entity.get("min") and not old.get("min"):
+            return
+        store[(kind, eid)] = entity
+        if len(store) > 50_000:
+            for key in list(store)[:5_000]:
+                del store[key]

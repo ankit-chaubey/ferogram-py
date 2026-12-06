@@ -10,6 +10,7 @@ edit the `Client(...)` call at the top, before running.
 | `echo_bot.py` | Echo back incoming text messages. |
 | `command_bot.py` | `/start` and `/help` commands plus an inline button callback. |
 | `media_bot.py` | Chat actions (typing indicators) and dice. |
+| `transfer.py` | Download media with progress and a cancellable handle. |
 | `search_bot.py` | Searching messages in a chat and globally. |
 | `rich_message.py` | Sending, reading and drafting rich messages. |
 | `update_handlers.py` | Every update handler type, reactions, and the logging module. |
