@@ -14,7 +14,7 @@ test-tl: codegen
 	python3 tests/unit/test_tl_roundtrip.py
 
 # All unit tests. No Rust extension needed (a stub is used when it is not built).
-test-unit:
+test-unit: codegen
 	python3 -m pytest
 
 lint:
@@ -33,7 +33,7 @@ test: dev
 	$(VENV)/bin/pytest
 
 clean:
-	rm -rf $(VENV) target dist
+	rm -rf $(VENV) target dist python/ferogram/raw/generated
 	find . -name __pycache__ -exec rm -rf {} +
 
 .PHONY: codegen test-tl test-unit lint dev build test clean

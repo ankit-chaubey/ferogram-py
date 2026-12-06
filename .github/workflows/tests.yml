@@ -27,9 +27,11 @@ jobs:
           python-version: ${{ matrix.python }}
           allow-prereleases: true
       - run: pip install pytest ruff
+      - name: Generate TL code
+        run: python tools/codegen.py schema/api.tl python/ferogram/raw/generated
       - name: Lint
         run: ruff check python tools tests examples
-      - name: Unit tests (includes the generated-code freshness check)
+      - name: Unit tests
         run: pytest
 
   rust:

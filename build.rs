@@ -1,51 +1,40 @@
-// build.rs - regenerate python/ferogram/raw/generated/ from schema/api.tl
-//
-// Runs at `maturin develop` / `pip install .` time. Requires Python 3.10+ on
-// PATH (the same interpreter maturin is already using to build the extension).
-//
-// To skip regen during development (e.g. you only changed Rust code):
-//   FEROGRAM_SKIP_CODEGEN=1 maturin develop
+// Generates python/ferogram/raw/generated/ from schema/api.tl.
+// Needs Python 3.10+ on PATH. Skip with FEROGRAM_SKIP_CODEGEN=1.
 
 use std::path::Path;
 use std::process::Command;
 
+fn interpreters() -> Vec<String> {
+    #[allow(deprecated)]
+    let mut found: Vec<String> = pyo3_build_config::get().executable.clone().into_iter().collect();
+    found.extend(std::env::var("PYO3_PYTHON"));
+    found.extend(["python3", "python", "py"].map(String::from));
+    found
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=schema/api.tl");
     println!("cargo:rerun-if-changed=tools/codegen.py");
-    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=FEROGRAM_SKIP_CODEGEN");
 
     if std::env::var("FEROGRAM_SKIP_CODEGEN").is_ok() {
         return;
     }
 
-    let manifest = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-    let tl_path = Path::new(&manifest).join("schema/api.tl");
-    let out_dir = Path::new(&manifest).join("python/ferogram/raw/generated");
-    let codegen = Path::new(&manifest).join("tools/codegen.py");
+    let root = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    let root = Path::new(&root);
+    let args = [
+        root.join("tools/codegen.py"),
+        root.join("schema/api.tl"),
+        root.join("python/ferogram/raw/generated"),
+    ];
 
-    // Use the exact Python interpreter maturin chose (handles venvs, conda,
-    // pyenv, and explicit PYO3_PYTHON overrides alike).
-    #[allow(deprecated)]
-    let python = match pyo3_build_config::get().executable.clone() {
-        Some(py) => py,
-        None => {
-            println!("cargo:warning=Skipping TL codegen: no Python executable found");
-            return;
+    for python in interpreters() {
+        match Command::new(&python).args(&args).status() {
+            Ok(status) if status.success() => return,
+            Ok(status) => panic!("codegen.py exited with {status}"),
+            Err(_) => continue,
         }
-    };
-
-    let status = Command::new(&python)
-        .args([
-            codegen.to_str().unwrap(),
-            tl_path.to_str().unwrap(),
-            out_dir.to_str().unwrap(),
-        ])
-        .status()
-        .unwrap_or_else(|e| {
-            panic!("failed to launch codegen ({python:?}): {e}");
-        });
-
-    if !status.success() {
-        panic!("codegen.py exited with {status}");
     }
+    panic!("TL codegen needs Python 3.10+ on PATH (tried python3, python, py)");
 }

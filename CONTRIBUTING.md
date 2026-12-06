@@ -28,6 +28,7 @@ for most Python work:
 
 ```sh
 pip install pytest ruff
+make codegen   # the generated TL code is not committed
 pytest
 ruff check python tools tests examples
 ```
@@ -37,11 +38,11 @@ Set `FEROGRAM_TEST_STUB=1` to force the stub even when the extension is built.
 ## Bumping the TL layer
 
 1. Replace `schema/api.tl` with the new schema.
-2. `make codegen` to regenerate `python/ferogram/raw/generated/`, and commit the result.
+2. `make codegen` to regenerate `python/ferogram/raw/generated/`. It is not committed.
 3. Update the Rust dependencies in `Cargo.toml` to a ferogram release built on the same layer.
    The Rust side parses updates with its own copy of the layer, so both sides must match.
 4. Run `pytest`. `test_schema_usage.py` points at any hand-built request that no longer matches
-   the schema, and `test_codegen_up_to_date.py` fails if the generated code is stale.
+   the schema.
 5. Add a `CHANGELOG.md` entry.
 
 ## Tests

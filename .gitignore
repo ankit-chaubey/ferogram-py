@@ -11,6 +11,9 @@ build/
 .pytest_cache/
 .ruff_cache/
 
+# Generated from schema/api.tl by build.rs or `make codegen`
+python/ferogram/raw/generated/
+
 # Compiled extension (built by maturin)
 python/ferogram/*.so
 python/ferogram/*.pyd
