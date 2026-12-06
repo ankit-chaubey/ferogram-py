@@ -554,32 +554,41 @@ class UpdateUsername:
         return f"UpdateUsername(channel={self.channel!r}, username={self.username!r})"
 
 class JoinChannel:
-    _CID = 0x7f6a1e22
+    _CID = 0x416cb50c
 
     def __init__(
         self,
         channel: Any,
+        for_news: bool | None = None,
     ) -> None:
+        self.for_news = for_news
         self.channel = channel
 
     def to_dict(self) -> dict:
         return {"_": "channels.joinChannel", **{
+            "for_news": _tl._resolve(self.for_news),
             "channel": _tl._resolve(self.channel),
         }}
 
     def to_bytes(self) -> bytes:
-        out = b'"\x1ej\x7f'
+        out = b'\x0c\xb5lA'
+        _flags_word = ((1 << 0) if self.for_news else 0)
+        out += _struct.pack('<I', _flags_word)
         out += _tl._ser_peer(self.channel, 'InputChannel', _SCHEMA)
         return out
 
     @classmethod
     def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
         obj = {"_": "channels.joinChannel"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["for_news"] = True
         obj["channel"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
         return obj, pos
 
     def __repr__(self) -> str:
-        return f"JoinChannel(channel={self.channel!r})"
+        return f"JoinChannel(for_news={self.for_news!r}, channel={self.channel!r})"
 
 class LeaveChannel:
     _CID = 0xf836aa95
@@ -2153,3 +2162,36 @@ class SetMainProfileTab:
 
     def __repr__(self) -> str:
         return f"SetMainProfileTab(channel={self.channel!r}, tab={self.tab!r})"
+
+class EditChannelNews:
+    _CID = 0xd704f985
+
+    def __init__(
+        self,
+        channel: Any,
+        news: bool,
+    ) -> None:
+        self.channel = channel
+        self.news = news
+
+    def to_dict(self) -> dict:
+        return {"_": "channels.editChannelNews", **{
+            "channel": _tl._resolve(self.channel),
+            "news": _tl._resolve(self.news),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\x85\xf9\x04\xd7'
+        out += _tl._ser_peer(self.channel, 'InputChannel', _SCHEMA)
+        out += _tl._pack_bool(self.news)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "channels.editChannelNews"}
+        obj["channel"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["news"], pos = _tl._read_bool(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"EditChannelNews(channel={self.channel!r}, news={self.news!r})"

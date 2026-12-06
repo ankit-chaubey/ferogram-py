@@ -1,5 +1,11 @@
 ## Unreleased
 
+### Changed
+- Rust dependencies (`ferogram-mtsender`, `ferogram-session`, `ferogram-connect`, `ferogram-tl-types`, `ferogram-crypto`, `ferogram-msgbox`) pinned to ferogram commit d3016de (release v0.6.8, layer 236) instead of git rev 4d4b69a.
+- Layer upgrade to 236 (from 234). `schema/api.tl` is taken verbatim from that commit and `python/ferogram/raw/generated/` regenerated, so the Rust crates and the Python raw layer are both on layer 236.
+- `channels.joinChannel` gained the optional `for_news` flag. `dialog` and `peerSettings` gained `spam`, `userFull` gained `bot_profile_widget` (new constructor id), `starGift` gained `new`, `messages.sponsoredMessages` gained `first_after_posts` (new constructor id), and `inputMessageReadMetric` gained recommendation and surface fields (new constructor id).
+- New raw types and methods: bot profile widgets (`bots.setBotSettings`, `bots.getProfileWidgetQueryAnswer`, `bots.editProfileWidgetData`, `bots.editProfileWidgetChatData`, `bots.getProfileWidgetPublicData`, `updateBotProfileWidget*`), the `feed.*` namespace (`feed.getFeed`, `readFeed`, `getForYou`, interest categories, `likePost`, `dislikePost`, `getSponsoredMessages`, `updateReadFeed`), wallet staking (`wallet.getStakingInfo`, `stake`, `unstake`), `messages.reportFeedEvents`, `messages.reportNotSpam`, `messages.getVoipModels`, `channels.editChannelNews` and `payments.getResaleStarGiftsMerged`.
+
 ## 0.5.5b7 (24-11-2026)
 
 ### Changed

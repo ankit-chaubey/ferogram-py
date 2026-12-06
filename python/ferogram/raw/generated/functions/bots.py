@@ -1430,3 +1430,288 @@ class RemoveUsername:
 
     def __repr__(self) -> str:
         return f"RemoveUsername(bot={self.bot!r}, username={self.username!r})"
+
+class SetBotSettings:
+    _CID = 0x7cc0c0ca
+
+    def __init__(
+        self,
+        bot: Any | None = None,
+        inline_mode: bool | None = None,
+        inline_placeholder: str | None = None,
+        inline_geo: bool | None = None,
+        inline_feedback: int | None = None,
+        nochats: bool | None = None,
+        chat_history: bool | None = None,
+        business: bool | None = None,
+        can_manage_bots: bool | None = None,
+        guestchat: bool | None = None,
+        guard: bool | None = None,
+        forum_view: bool | None = None,
+        forum_can_manage_topics: bool | None = None,
+        forum_sidebar: bool | None = None,
+        bot_to_bot_communication_mode: bool | None = None,
+        callback_mode: str | None = None,
+    ) -> None:
+        self.bot = bot
+        self.inline_mode = inline_mode
+        self.inline_placeholder = inline_placeholder
+        self.inline_geo = inline_geo
+        self.inline_feedback = inline_feedback
+        self.nochats = nochats
+        self.chat_history = chat_history
+        self.business = business
+        self.can_manage_bots = can_manage_bots
+        self.guestchat = guestchat
+        self.guard = guard
+        self.forum_view = forum_view
+        self.forum_can_manage_topics = forum_can_manage_topics
+        self.forum_sidebar = forum_sidebar
+        self.bot_to_bot_communication_mode = bot_to_bot_communication_mode
+        self.callback_mode = callback_mode
+
+    def to_dict(self) -> dict:
+        return {"_": "bots.setBotSettings", **{
+            "bot": _tl._resolve(self.bot),
+            "inline_mode": _tl._resolve(self.inline_mode),
+            "inline_placeholder": _tl._resolve(self.inline_placeholder),
+            "inline_geo": _tl._resolve(self.inline_geo),
+            "inline_feedback": _tl._resolve(self.inline_feedback),
+            "nochats": _tl._resolve(self.nochats),
+            "chat_history": _tl._resolve(self.chat_history),
+            "business": _tl._resolve(self.business),
+            "can_manage_bots": _tl._resolve(self.can_manage_bots),
+            "guestchat": _tl._resolve(self.guestchat),
+            "guard": _tl._resolve(self.guard),
+            "forum_view": _tl._resolve(self.forum_view),
+            "forum_can_manage_topics": _tl._resolve(self.forum_can_manage_topics),
+            "forum_sidebar": _tl._resolve(self.forum_sidebar),
+            "bot_to_bot_communication_mode": _tl._resolve(self.bot_to_bot_communication_mode),
+            "callback_mode": _tl._resolve(self.callback_mode),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xca\xc0\xc0|'
+        _flags_word = (0 if self.bot is None else (1 << 0)) | (0 if self.inline_mode is None else (1 << 1)) | (0 if self.inline_placeholder is None else (1 << 2)) | (0 if self.inline_geo is None else (1 << 3)) | (0 if self.inline_feedback is None else (1 << 4)) | (0 if self.nochats is None else (1 << 5)) | (0 if self.chat_history is None else (1 << 6)) | (0 if self.business is None else (1 << 7)) | (0 if self.can_manage_bots is None else (1 << 8)) | (0 if self.guestchat is None else (1 << 9)) | (0 if self.guard is None else (1 << 10)) | (0 if self.forum_view is None else (1 << 11)) | (0 if self.forum_can_manage_topics is None else (1 << 12)) | (0 if self.forum_sidebar is None else (1 << 13)) | (0 if self.bot_to_bot_communication_mode is None else (1 << 14)) | (0 if self.callback_mode is None else (1 << 15))
+        out += _struct.pack('<I', _flags_word)
+        if _flags_word & (1 << 0):
+            out += _tl._ser_peer(self.bot, 'InputUser', _SCHEMA)
+        if _flags_word & (1 << 1):
+            out += _tl._pack_bool(self.inline_mode)
+        if _flags_word & (1 << 2):
+            out += _tl._pack_string(self.inline_placeholder)
+        if _flags_word & (1 << 3):
+            out += _tl._pack_bool(self.inline_geo)
+        if _flags_word & (1 << 4):
+            out += _struct.pack('<i', self.inline_feedback)
+        if _flags_word & (1 << 5):
+            out += _tl._pack_bool(self.nochats)
+        if _flags_word & (1 << 6):
+            out += _tl._pack_bool(self.chat_history)
+        if _flags_word & (1 << 7):
+            out += _tl._pack_bool(self.business)
+        if _flags_word & (1 << 8):
+            out += _tl._pack_bool(self.can_manage_bots)
+        if _flags_word & (1 << 9):
+            out += _tl._pack_bool(self.guestchat)
+        if _flags_word & (1 << 10):
+            out += _tl._pack_bool(self.guard)
+        if _flags_word & (1 << 11):
+            out += _tl._pack_bool(self.forum_view)
+        if _flags_word & (1 << 12):
+            out += _tl._pack_bool(self.forum_can_manage_topics)
+        if _flags_word & (1 << 13):
+            out += _tl._pack_bool(self.forum_sidebar)
+        if _flags_word & (1 << 14):
+            out += _tl._pack_bool(self.bot_to_bot_communication_mode)
+        if _flags_word & (1 << 15):
+            out += _tl._pack_string(self.callback_mode)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "bots.setBotSettings"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["bot"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        if _flags_word & (1 << 1):
+            obj["inline_mode"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 2):
+            obj["inline_placeholder"], pos = _tl._read_string(data, pos)
+        if _flags_word & (1 << 3):
+            obj["inline_geo"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 4):
+            obj["inline_feedback"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        if _flags_word & (1 << 5):
+            obj["nochats"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 6):
+            obj["chat_history"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 7):
+            obj["business"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 8):
+            obj["can_manage_bots"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 9):
+            obj["guestchat"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 10):
+            obj["guard"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 11):
+            obj["forum_view"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 12):
+            obj["forum_can_manage_topics"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 13):
+            obj["forum_sidebar"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 14):
+            obj["bot_to_bot_communication_mode"], pos = _tl._read_bool(data, pos)
+        if _flags_word & (1 << 15):
+            obj["callback_mode"], pos = _tl._read_string(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"SetBotSettings(bot={self.bot!r}, inline_mode={self.inline_mode!r}, inline_placeholder={self.inline_placeholder!r}, inline_geo={self.inline_geo!r})"
+
+class GetProfileWidgetQueryAnswer:
+    _CID = 0x85748074
+
+    def __init__(
+        self,
+        bot: Any,
+        query_type: Any,
+        data: bytes,
+    ) -> None:
+        self.bot = bot
+        self.query_type = query_type
+        self.data = data
+
+    def to_dict(self) -> dict:
+        return {"_": "bots.getProfileWidgetQueryAnswer", **{
+            "bot": _tl._resolve(self.bot),
+            "query_type": _tl._resolve(self.query_type),
+            "data": _tl._resolve(self.data),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b't\x80t\x85'
+        out += _tl._ser_peer(self.bot, 'InputUser', _SCHEMA)
+        out += _tl._ser(self.query_type, _SCHEMA)
+        out += _tl._pack_bytes(self.data)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "bots.getProfileWidgetQueryAnswer"}
+        obj["bot"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["query_type"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["data"], pos = _tl._read_bytes(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"GetProfileWidgetQueryAnswer(bot={self.bot!r}, query_type={self.query_type!r}, data={self.data!r})"
+
+class EditProfileWidgetData:
+    _CID = 0x35ff9572
+
+    def __init__(
+        self,
+        public_data: str,
+        cache_time: int | None = None,
+    ) -> None:
+        self.cache_time = cache_time
+        self.public_data = public_data
+
+    def to_dict(self) -> dict:
+        return {"_": "bots.editProfileWidgetData", **{
+            "cache_time": _tl._resolve(self.cache_time),
+            "public_data": _tl._resolve(self.public_data),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'r\x95\xff5'
+        _flags_word = (0 if self.cache_time is None else (1 << 0))
+        out += _struct.pack('<I', _flags_word)
+        if _flags_word & (1 << 0):
+            out += _struct.pack('<i', self.cache_time)
+        out += _tl._pack_string(self.public_data)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "bots.editProfileWidgetData"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["cache_time"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        obj["public_data"], pos = _tl._read_string(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"EditProfileWidgetData(cache_time={self.cache_time!r}, public_data={self.public_data!r})"
+
+class EditProfileWidgetChatData:
+    _CID = 0xfcc22359
+
+    def __init__(
+        self,
+        user_id: Any,
+        chat_data: str,
+    ) -> None:
+        self.user_id = user_id
+        self.chat_data = chat_data
+
+    def to_dict(self) -> dict:
+        return {"_": "bots.editProfileWidgetChatData", **{
+            "user_id": _tl._resolve(self.user_id),
+            "chat_data": _tl._resolve(self.chat_data),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'Y#\xc2\xfc'
+        out += _tl._ser_peer(self.user_id, 'InputUser', _SCHEMA)
+        out += _tl._pack_string(self.chat_data)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "bots.editProfileWidgetChatData"}
+        obj["user_id"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["chat_data"], pos = _tl._read_string(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"EditProfileWidgetChatData(user_id={self.user_id!r}, chat_data={self.chat_data!r})"
+
+class GetProfileWidgetPublicData:
+    _CID = 0x72a0d773
+
+    def __init__(
+        self,
+        bot: Any,
+        hash: int,
+    ) -> None:
+        self.bot = bot
+        self.hash = hash
+
+    def to_dict(self) -> dict:
+        return {"_": "bots.getProfileWidgetPublicData", **{
+            "bot": _tl._resolve(self.bot),
+            "hash": _tl._resolve(self.hash),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b's\xd7\xa0r'
+        out += _tl._ser_peer(self.bot, 'InputUser', _SCHEMA)
+        out += _struct.pack('<q', self.hash)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "bots.getProfileWidgetPublicData"}
+        obj["bot"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["hash"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"GetProfileWidgetPublicData(bot={self.bot!r}, hash={self.hash!r})"

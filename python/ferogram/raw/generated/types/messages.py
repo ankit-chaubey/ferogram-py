@@ -2100,7 +2100,7 @@ class CheckedHistoryImportPeer:
         return f"CheckedHistoryImportPeer(confirm_text={self.confirm_text!r})"
 
 class SponsoredMessages:
-    _CID = 0xffda656d
+    _CID = 0x9aa4ce9f
 
     def __init__(
         self,
@@ -2110,10 +2110,12 @@ class SponsoredMessages:
         posts_between: int | None = None,
         start_delay: int | None = None,
         between_delay: int | None = None,
+        first_after_posts: int | None = None,
     ) -> None:
         self.posts_between = posts_between
         self.start_delay = start_delay
         self.between_delay = between_delay
+        self.first_after_posts = first_after_posts
         self.messages = messages
         self.chats = chats
         self.users = users
@@ -2123,14 +2125,15 @@ class SponsoredMessages:
             "posts_between": _tl._resolve(self.posts_between),
             "start_delay": _tl._resolve(self.start_delay),
             "between_delay": _tl._resolve(self.between_delay),
+            "first_after_posts": _tl._resolve(self.first_after_posts),
             "messages": _tl._resolve(self.messages),
             "chats": _tl._resolve(self.chats),
             "users": _tl._resolve(self.users),
         }}
 
     def to_bytes(self) -> bytes:
-        out = b'me\xda\xff'
-        _flags_word = (0 if self.posts_between is None else (1 << 0)) | (0 if self.start_delay is None else (1 << 1)) | (0 if self.between_delay is None else (1 << 2))
+        out = b'\x9f\xce\xa4\x9a'
+        _flags_word = (0 if self.posts_between is None else (1 << 0)) | (0 if self.start_delay is None else (1 << 1)) | (0 if self.between_delay is None else (1 << 2)) | (0 if self.first_after_posts is None else (1 << 3))
         out += _struct.pack('<I', _flags_word)
         if _flags_word & (1 << 0):
             out += _struct.pack('<i', self.posts_between)
@@ -2138,6 +2141,8 @@ class SponsoredMessages:
             out += _struct.pack('<i', self.start_delay)
         if _flags_word & (1 << 2):
             out += _struct.pack('<i', self.between_delay)
+        if _flags_word & (1 << 3):
+            out += _struct.pack('<i', self.first_after_posts)
         out += _tl._serialize_field(self.messages, 'Vector<SponsoredMessage>', _SCHEMA)
         out += _tl._serialize_field(self.chats, 'Vector<Chat>', _SCHEMA)
         out += _tl._serialize_field(self.users, 'Vector<User>', _SCHEMA)
@@ -2157,13 +2162,16 @@ class SponsoredMessages:
         if _flags_word & (1 << 2):
             obj["between_delay"] = _struct.unpack_from('<i', data, pos)[0]
             pos = pos + 4
+        if _flags_word & (1 << 3):
+            obj["first_after_posts"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
         obj["messages"], pos = _tl._read_vector(data, pos, 'SponsoredMessage', _SCHEMA_BY_CID)
         obj["chats"], pos = _tl._read_vector(data, pos, 'Chat', _SCHEMA_BY_CID)
         obj["users"], pos = _tl._read_vector(data, pos, 'User', _SCHEMA_BY_CID)
         return obj, pos
 
     def __repr__(self) -> str:
-        return f"SponsoredMessages(posts_between={self.posts_between!r}, start_delay={self.start_delay!r}, between_delay={self.between_delay!r}, messages={self.messages!r})"
+        return f"SponsoredMessages(posts_between={self.posts_between!r}, start_delay={self.start_delay!r}, between_delay={self.between_delay!r}, first_after_posts={self.first_after_posts!r})"
 
 class SponsoredMessagesEmpty:
     _CID = 0x1839490f

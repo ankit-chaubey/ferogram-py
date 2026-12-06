@@ -9483,6 +9483,7 @@ class Dialog:
         pinned: bool | None = None,
         unread_mark: bool | None = None,
         view_forum_as_messages: bool | None = None,
+        spam: bool | None = None,
         pts: int | None = None,
         draft: Any | None = None,
         folder_id: int | None = None,
@@ -9491,6 +9492,7 @@ class Dialog:
         self.pinned = pinned
         self.unread_mark = unread_mark
         self.view_forum_as_messages = view_forum_as_messages
+        self.spam = spam
         self.peer = peer
         self.top_message = top_message
         self.read_inbox_max_id = read_inbox_max_id
@@ -9510,6 +9512,7 @@ class Dialog:
             "pinned": _tl._resolve(self.pinned),
             "unread_mark": _tl._resolve(self.unread_mark),
             "view_forum_as_messages": _tl._resolve(self.view_forum_as_messages),
+            "spam": _tl._resolve(self.spam),
             "peer": _tl._resolve(self.peer),
             "top_message": _tl._resolve(self.top_message),
             "read_inbox_max_id": _tl._resolve(self.read_inbox_max_id),
@@ -9527,7 +9530,7 @@ class Dialog:
 
     def to_bytes(self) -> bytes:
         out = b'\xf3\xf7\x89\xfc'
-        _flags_word = ((1 << 2) if self.pinned else 0) | ((1 << 3) if self.unread_mark else 0) | ((1 << 6) if self.view_forum_as_messages else 0) | (0 if self.pts is None else (1 << 0)) | (0 if self.draft is None else (1 << 1)) | (0 if self.folder_id is None else (1 << 4)) | (0 if self.ttl_period is None else (1 << 5))
+        _flags_word = ((1 << 2) if self.pinned else 0) | ((1 << 3) if self.unread_mark else 0) | ((1 << 6) if self.view_forum_as_messages else 0) | ((1 << 7) if self.spam else 0) | (0 if self.pts is None else (1 << 0)) | (0 if self.draft is None else (1 << 1)) | (0 if self.folder_id is None else (1 << 4)) | (0 if self.ttl_period is None else (1 << 5))
         out += _struct.pack('<I', _flags_word)
         out += _tl._ser(self.peer, _SCHEMA)
         out += _struct.pack('<iiiiiii', self.top_message, self.read_inbox_max_id, self.read_outbox_max_id, self.unread_count, self.unread_mentions_count, self.unread_reactions_count, self.unread_poll_votes_count)
@@ -9553,6 +9556,8 @@ class Dialog:
             obj["unread_mark"] = True
         if _flags_word & (1 << 6):
             obj["view_forum_as_messages"] = True
+        if _flags_word & (1 << 7):
+            obj["spam"] = True
         obj["peer"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
         obj["top_message"], obj["read_inbox_max_id"], obj["read_outbox_max_id"], obj["unread_count"], obj["unread_mentions_count"], obj["unread_reactions_count"], obj["unread_poll_votes_count"], = _struct.unpack_from('<iiiiiii', data, pos)
         pos += 28
@@ -9571,7 +9576,7 @@ class Dialog:
         return obj, pos
 
     def __repr__(self) -> str:
-        return f"Dialog(pinned={self.pinned!r}, unread_mark={self.unread_mark!r}, view_forum_as_messages={self.view_forum_as_messages!r}, peer={self.peer!r})"
+        return f"Dialog(pinned={self.pinned!r}, unread_mark={self.unread_mark!r}, view_forum_as_messages={self.view_forum_as_messages!r}, spam={self.spam!r})"
 
 class DialogFolder:
     _CID = 0x71bd134c
@@ -10416,6 +10421,7 @@ class PeerSettings:
         request_chat_broadcast: bool | None = None,
         business_bot_paused: bool | None = None,
         business_bot_can_reply: bool | None = None,
+        spam: bool | None = None,
         geo_distance: int | None = None,
         request_chat_title: str | None = None,
         request_chat_date: int | None = None,
@@ -10440,6 +10446,7 @@ class PeerSettings:
         self.request_chat_broadcast = request_chat_broadcast
         self.business_bot_paused = business_bot_paused
         self.business_bot_can_reply = business_bot_can_reply
+        self.spam = spam
         self.geo_distance = geo_distance
         self.request_chat_title = request_chat_title
         self.request_chat_date = request_chat_date
@@ -10466,6 +10473,7 @@ class PeerSettings:
             "request_chat_broadcast": _tl._resolve(self.request_chat_broadcast),
             "business_bot_paused": _tl._resolve(self.business_bot_paused),
             "business_bot_can_reply": _tl._resolve(self.business_bot_can_reply),
+            "spam": _tl._resolve(self.spam),
             "geo_distance": _tl._resolve(self.geo_distance),
             "request_chat_title": _tl._resolve(self.request_chat_title),
             "request_chat_date": _tl._resolve(self.request_chat_date),
@@ -10482,7 +10490,7 @@ class PeerSettings:
 
     def to_bytes(self) -> bytes:
         out = b'K\xc8A$'
-        _flags_word = ((1 << 0) if self.report_spam else 0) | ((1 << 1) if self.add_contact else 0) | ((1 << 2) if self.block_contact else 0) | ((1 << 3) if self.share_contact else 0) | ((1 << 4) if self.need_contacts_exception else 0) | ((1 << 5) if self.report_geo else 0) | ((1 << 7) if self.autoarchived else 0) | ((1 << 8) if self.invite_members else 0) | ((1 << 10) if self.request_chat_broadcast else 0) | ((1 << 11) if self.business_bot_paused else 0) | ((1 << 12) if self.business_bot_can_reply else 0) | (0 if self.geo_distance is None else (1 << 6)) | (0 if self.request_chat_title is None else (1 << 9)) | (0 if self.request_chat_date is None else (1 << 9)) | (0 if self.business_bot_id is None else (1 << 13)) | (0 if self.business_bot_manage_url is None else (1 << 13)) | (0 if self.charge_paid_message_stars is None else (1 << 14)) | (0 if self.registration_month is None else (1 << 15)) | (0 if self.phone_country is None else (1 << 16)) | (0 if self.name_change_date is None else (1 << 17)) | (0 if self.photo_change_date is None else (1 << 18)) | (0 if self.bot_inviter_id is None else (1 << 19)) | (0 if self.bot_owner_id is None else (1 << 20))
+        _flags_word = ((1 << 0) if self.report_spam else 0) | ((1 << 1) if self.add_contact else 0) | ((1 << 2) if self.block_contact else 0) | ((1 << 3) if self.share_contact else 0) | ((1 << 4) if self.need_contacts_exception else 0) | ((1 << 5) if self.report_geo else 0) | ((1 << 7) if self.autoarchived else 0) | ((1 << 8) if self.invite_members else 0) | ((1 << 10) if self.request_chat_broadcast else 0) | ((1 << 11) if self.business_bot_paused else 0) | ((1 << 12) if self.business_bot_can_reply else 0) | ((1 << 21) if self.spam else 0) | (0 if self.geo_distance is None else (1 << 6)) | (0 if self.request_chat_title is None else (1 << 9)) | (0 if self.request_chat_date is None else (1 << 9)) | (0 if self.business_bot_id is None else (1 << 13)) | (0 if self.business_bot_manage_url is None else (1 << 13)) | (0 if self.charge_paid_message_stars is None else (1 << 14)) | (0 if self.registration_month is None else (1 << 15)) | (0 if self.phone_country is None else (1 << 16)) | (0 if self.name_change_date is None else (1 << 17)) | (0 if self.photo_change_date is None else (1 << 18)) | (0 if self.bot_inviter_id is None else (1 << 19)) | (0 if self.bot_owner_id is None else (1 << 20))
         out += _struct.pack('<I', _flags_word)
         if _flags_word & (1 << 6):
             out += _struct.pack('<i', self.geo_distance)
@@ -10537,6 +10545,8 @@ class PeerSettings:
             obj["business_bot_paused"] = True
         if _flags_word & (1 << 12):
             obj["business_bot_can_reply"] = True
+        if _flags_word & (1 << 21):
+            obj["spam"] = True
         if _flags_word & (1 << 6):
             obj["geo_distance"] = _struct.unpack_from('<i', data, pos)[0]
             pos = pos + 4
@@ -10921,7 +10931,7 @@ class InputReportReasonPersonalDetails:
         return f"InputReportReasonPersonalDetails()"
 
 class UserFull:
-    _CID = 0xb90c2afd
+    _CID = 0x12c774ad
 
     def __init__(
         self,
@@ -10985,6 +10995,7 @@ class UserFull:
         bot_manager_id: int | None = None,
         wallet_card: Any | None = None,
         share_theme: Any | None = None,
+        bot_profile_widget: Any | None = None,
     ) -> None:
         self.blocked = blocked
         self.phone_calls_available = phone_calls_available
@@ -11046,6 +11057,7 @@ class UserFull:
         self.bot_manager_id = bot_manager_id
         self.wallet_card = wallet_card
         self.share_theme = share_theme
+        self.bot_profile_widget = bot_profile_widget
 
     def to_dict(self) -> dict:
         return {"_": "userFull", **{
@@ -11109,12 +11121,13 @@ class UserFull:
             "bot_manager_id": _tl._resolve(self.bot_manager_id),
             "wallet_card": _tl._resolve(self.wallet_card),
             "share_theme": _tl._resolve(self.share_theme),
+            "bot_profile_widget": _tl._resolve(self.bot_profile_widget),
         }}
 
     def to_bytes(self) -> bytes:
-        out = b'\xfd*\x0c\xb9'
+        out = b'\xadt\xc7\x12'
         _flags_word = ((1 << 0) if self.blocked else 0) | ((1 << 4) if self.phone_calls_available else 0) | ((1 << 5) if self.phone_calls_private else 0) | ((1 << 7) if self.can_pin_message else 0) | ((1 << 12) if self.has_scheduled else 0) | ((1 << 13) if self.video_calls_available else 0) | ((1 << 20) if self.voice_messages_forbidden else 0) | ((1 << 23) if self.translations_disabled else 0) | ((1 << 26) if self.stories_pinned_available else 0) | ((1 << 27) if self.blocked_my_stories_from else 0) | ((1 << 28) if self.wallpaper_overridden else 0) | ((1 << 29) if self.contact_require_premium else 0) | ((1 << 30) if self.read_dates_private else 0) | (0 if self.about is None else (1 << 1)) | (0 if self.personal_photo is None else (1 << 21)) | (0 if self.profile_photo is None else (1 << 2)) | (0 if self.fallback_photo is None else (1 << 22)) | (0 if self.bot_info is None else (1 << 3)) | (0 if self.pinned_msg_id is None else (1 << 6)) | (0 if self.folder_id is None else (1 << 11)) | (0 if self.ttl_period is None else (1 << 14)) | (0 if self.theme is None else (1 << 15)) | (0 if self.private_forward_name is None else (1 << 16)) | (0 if self.bot_group_admin_rights is None else (1 << 17)) | (0 if self.bot_broadcast_admin_rights is None else (1 << 18)) | (0 if self.wallpaper is None else (1 << 24)) | (0 if self.stories is None else (1 << 25))
-        _flags2_word = ((1 << 7) if self.sponsored_enabled else 0) | ((1 << 9) if self.can_view_revenue else 0) | ((1 << 10) if self.bot_can_manage_emoji_status else 0) | ((1 << 16) if self.display_gifts_button else 0) | ((1 << 23) if self.noforwards_my_enabled else 0) | ((1 << 24) if self.noforwards_peer_enabled else 0) | ((1 << 26) if self.unofficial_security_risk else 0) | (0 if self.business_work_hours is None else (1 << 0)) | (0 if self.business_location is None else (1 << 1)) | (0 if self.business_greeting_message is None else (1 << 2)) | (0 if self.business_away_message is None else (1 << 3)) | (0 if self.business_intro is None else (1 << 4)) | (0 if self.birthday is None else (1 << 5)) | (0 if self.personal_channel_id is None else (1 << 6)) | (0 if self.personal_channel_message is None else (1 << 6)) | (0 if self.stargifts_count is None else (1 << 8)) | (0 if self.starref_program is None else (1 << 11)) | (0 if self.bot_verification is None else (1 << 12)) | (0 if self.send_paid_messages_stars is None else (1 << 14)) | (0 if self.disallowed_gifts is None else (1 << 15)) | (0 if self.stars_rating is None else (1 << 17)) | (0 if self.stars_my_pending_rating is None else (1 << 18)) | (0 if self.stars_my_pending_rating_date is None else (1 << 18)) | (0 if self.main_tab is None else (1 << 20)) | (0 if self.saved_music is None else (1 << 21)) | (0 if self.note is None else (1 << 22)) | (0 if self.bot_manager_id is None else (1 << 25)) | (0 if self.wallet_card is None else (1 << 19)) | (0 if self.share_theme is None else (1 << 27))
+        _flags2_word = ((1 << 7) if self.sponsored_enabled else 0) | ((1 << 9) if self.can_view_revenue else 0) | ((1 << 10) if self.bot_can_manage_emoji_status else 0) | ((1 << 16) if self.display_gifts_button else 0) | ((1 << 23) if self.noforwards_my_enabled else 0) | ((1 << 24) if self.noforwards_peer_enabled else 0) | ((1 << 26) if self.unofficial_security_risk else 0) | (0 if self.business_work_hours is None else (1 << 0)) | (0 if self.business_location is None else (1 << 1)) | (0 if self.business_greeting_message is None else (1 << 2)) | (0 if self.business_away_message is None else (1 << 3)) | (0 if self.business_intro is None else (1 << 4)) | (0 if self.birthday is None else (1 << 5)) | (0 if self.personal_channel_id is None else (1 << 6)) | (0 if self.personal_channel_message is None else (1 << 6)) | (0 if self.stargifts_count is None else (1 << 8)) | (0 if self.starref_program is None else (1 << 11)) | (0 if self.bot_verification is None else (1 << 12)) | (0 if self.send_paid_messages_stars is None else (1 << 14)) | (0 if self.disallowed_gifts is None else (1 << 15)) | (0 if self.stars_rating is None else (1 << 17)) | (0 if self.stars_my_pending_rating is None else (1 << 18)) | (0 if self.stars_my_pending_rating_date is None else (1 << 18)) | (0 if self.main_tab is None else (1 << 20)) | (0 if self.saved_music is None else (1 << 21)) | (0 if self.note is None else (1 << 22)) | (0 if self.bot_manager_id is None else (1 << 25)) | (0 if self.wallet_card is None else (1 << 19)) | (0 if self.share_theme is None else (1 << 27)) | (0 if self.bot_profile_widget is None else (1 << 28))
         out += _struct.pack('<I', _flags_word)
         out += _struct.pack('<I', _flags2_word)
         out += _struct.pack('<q', self.id)
@@ -11193,6 +11206,8 @@ class UserFull:
             out += _tl._ser(self.wallet_card, _SCHEMA)
         if _flags2_word & (1 << 27):
             out += _tl._ser(self.share_theme, _SCHEMA)
+        if _flags2_word & (1 << 28):
+            out += _tl._ser(self.bot_profile_widget, _SCHEMA)
         return out
 
     @classmethod
@@ -11329,6 +11344,8 @@ class UserFull:
             obj["wallet_card"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
         if _flags2_word & (1 << 27):
             obj["share_theme"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        if _flags2_word & (1 << 28):
+            obj["bot_profile_widget"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
         return obj, pos
 
     def __repr__(self) -> str:
@@ -18779,6 +18796,190 @@ class UpdateTranscribedAudioFile:
 
     def __repr__(self) -> str:
         return f"UpdateTranscribedAudioFile(pending={self.pending!r}, transcription_id={self.transcription_id!r}, text={self.text!r})"
+
+class UpdateBotProfileWidgetQuery:
+    _CID = 0xa9e0f526
+
+    def __init__(
+        self,
+        query_id: int,
+        query_type: Any,
+        user_id: int,
+        data: bytes,
+        wallet_card: Any | None = None,
+    ) -> None:
+        self.query_id = query_id
+        self.query_type = query_type
+        self.user_id = user_id
+        self.data = data
+        self.wallet_card = wallet_card
+
+    def to_dict(self) -> dict:
+        return {"_": "updateBotProfileWidgetQuery", **{
+            "query_id": _tl._resolve(self.query_id),
+            "query_type": _tl._resolve(self.query_type),
+            "user_id": _tl._resolve(self.user_id),
+            "data": _tl._resolve(self.data),
+            "wallet_card": _tl._resolve(self.wallet_card),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'&\xf5\xe0\xa9'
+        _flags_word = (0 if self.wallet_card is None else (1 << 0))
+        out += _struct.pack('<I', _flags_word)
+        out += _struct.pack('<q', self.query_id)
+        out += _tl._ser(self.query_type, _SCHEMA)
+        out += _struct.pack('<q', self.user_id)
+        out += _tl._pack_bytes(self.data)
+        if _flags_word & (1 << 0):
+            out += _tl._ser(self.wallet_card, _SCHEMA)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "updateBotProfileWidgetQuery"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        obj["query_id"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        obj["query_type"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["user_id"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        obj["data"], pos = _tl._read_bytes(data, pos)
+        if _flags_word & (1 << 0):
+            obj["wallet_card"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"UpdateBotProfileWidgetQuery(query_id={self.query_id!r}, query_type={self.query_type!r}, user_id={self.user_id!r}, data={self.data!r})"
+
+class UpdateBotProfileWidgetData:
+    _CID = 0xe8c61aa8
+
+    def __init__(
+        self,
+        bot_id: int,
+        chat_data: str,
+    ) -> None:
+        self.bot_id = bot_id
+        self.chat_data = chat_data
+
+    def to_dict(self) -> dict:
+        return {"_": "updateBotProfileWidgetData", **{
+            "bot_id": _tl._resolve(self.bot_id),
+            "chat_data": _tl._resolve(self.chat_data),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xa8\x1a\xc6\xe8'
+        out += _struct.pack('<q', self.bot_id)
+        out += _tl._pack_string(self.chat_data)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "updateBotProfileWidgetData"}
+        obj["bot_id"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        obj["chat_data"], pos = _tl._read_string(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"UpdateBotProfileWidgetData(bot_id={self.bot_id!r}, chat_data={self.chat_data!r})"
+
+class UpdateBotProfileWidget:
+    _CID = 0x8ecbfbed
+
+    def __init__(
+        self,
+        bot_id: int,
+        widget: Any | None = None,
+    ) -> None:
+        self.bot_id = bot_id
+        self.widget = widget
+
+    def to_dict(self) -> dict:
+        return {"_": "updateBotProfileWidget", **{
+            "bot_id": _tl._resolve(self.bot_id),
+            "widget": _tl._resolve(self.widget),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xed\xfb\xcb\x8e'
+        _flags_word = (0 if self.widget is None else (1 << 0))
+        out += _struct.pack('<I', _flags_word)
+        out += _struct.pack('<q', self.bot_id)
+        if _flags_word & (1 << 0):
+            out += _tl._ser(self.widget, _SCHEMA)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "updateBotProfileWidget"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        obj["bot_id"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        if _flags_word & (1 << 0):
+            obj["widget"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"UpdateBotProfileWidget(bot_id={self.bot_id!r}, widget={self.widget!r})"
+
+class UpdateReadFeed:
+    _CID = 0x74585fb1
+
+    def __init__(
+        self,
+        filter_id: int,
+        max_position: Any,
+        unread_count: int | None = None,
+        unread_muted_count: int | None = None,
+    ) -> None:
+        self.filter_id = filter_id
+        self.max_position = max_position
+        self.unread_count = unread_count
+        self.unread_muted_count = unread_muted_count
+
+    def to_dict(self) -> dict:
+        return {"_": "updateReadFeed", **{
+            "filter_id": _tl._resolve(self.filter_id),
+            "max_position": _tl._resolve(self.max_position),
+            "unread_count": _tl._resolve(self.unread_count),
+            "unread_muted_count": _tl._resolve(self.unread_muted_count),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xb1_Xt'
+        _flags_word = (0 if self.unread_count is None else (1 << 0)) | (0 if self.unread_muted_count is None else (1 << 0))
+        out += _struct.pack('<I', _flags_word)
+        out += _struct.pack('<i', self.filter_id)
+        out += _tl._ser(self.max_position, _SCHEMA)
+        if _flags_word & (1 << 0):
+            out += _struct.pack('<i', self.unread_count)
+        if _flags_word & (1 << 0):
+            out += _struct.pack('<i', self.unread_muted_count)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "updateReadFeed"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        obj["filter_id"] = _struct.unpack_from('<i', data, pos)[0]
+        pos = pos + 4
+        obj["max_position"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        if _flags_word & (1 << 0):
+            obj["unread_count"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        if _flags_word & (1 << 0):
+            obj["unread_muted_count"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"UpdateReadFeed(filter_id={self.filter_id!r}, max_position={self.max_position!r}, unread_count={self.unread_count!r}, unread_muted_count={self.unread_muted_count!r})"
 
 class UpdatesTooLong:
     _CID = 0xe317af7e
@@ -50790,6 +50991,7 @@ class StarGift:
         limited_per_user: bool | None = None,
         peer_color_available: bool | None = None,
         auction: bool | None = None,
+        new: bool | None = None,
         availability_remains: int | None = None,
         availability_total: int | None = None,
         availability_resale: int | None = None,
@@ -50815,6 +51017,7 @@ class StarGift:
         self.limited_per_user = limited_per_user
         self.peer_color_available = peer_color_available
         self.auction = auction
+        self.new = new
         self.id = id
         self.sticker = sticker
         self.stars = stars
@@ -50846,6 +51049,7 @@ class StarGift:
             "limited_per_user": _tl._resolve(self.limited_per_user),
             "peer_color_available": _tl._resolve(self.peer_color_available),
             "auction": _tl._resolve(self.auction),
+            "new": _tl._resolve(self.new),
             "id": _tl._resolve(self.id),
             "sticker": _tl._resolve(self.sticker),
             "stars": _tl._resolve(self.stars),
@@ -50871,7 +51075,7 @@ class StarGift:
 
     def to_bytes(self) -> bytes:
         out = b'G\x95:1'
-        _flags_word = ((1 << 0) if self.limited else 0) | ((1 << 1) if self.sold_out else 0) | ((1 << 2) if self.birthday else 0) | ((1 << 7) if self.require_premium else 0) | ((1 << 8) if self.limited_per_user else 0) | ((1 << 10) if self.peer_color_available else 0) | ((1 << 11) if self.auction else 0) | (0 if self.availability_remains is None else (1 << 0)) | (0 if self.availability_total is None else (1 << 0)) | (0 if self.availability_resale is None else (1 << 4)) | (0 if self.first_sale_date is None else (1 << 1)) | (0 if self.last_sale_date is None else (1 << 1)) | (0 if self.upgrade_stars is None else (1 << 3)) | (0 if self.resell_min_stars is None else (1 << 4)) | (0 if self.title is None else (1 << 5)) | (0 if self.released_by is None else (1 << 6)) | (0 if self.per_user_total is None else (1 << 8)) | (0 if self.per_user_remains is None else (1 << 8)) | (0 if self.locked_until_date is None else (1 << 9)) | (0 if self.auction_slug is None else (1 << 11)) | (0 if self.gifts_per_round is None else (1 << 11)) | (0 if self.auction_start_date is None else (1 << 11)) | (0 if self.upgrade_variants is None else (1 << 12)) | (0 if self.background is None else (1 << 13))
+        _flags_word = ((1 << 0) if self.limited else 0) | ((1 << 1) if self.sold_out else 0) | ((1 << 2) if self.birthday else 0) | ((1 << 7) if self.require_premium else 0) | ((1 << 8) if self.limited_per_user else 0) | ((1 << 10) if self.peer_color_available else 0) | ((1 << 11) if self.auction else 0) | ((1 << 14) if self.new else 0) | (0 if self.availability_remains is None else (1 << 0)) | (0 if self.availability_total is None else (1 << 0)) | (0 if self.availability_resale is None else (1 << 4)) | (0 if self.first_sale_date is None else (1 << 1)) | (0 if self.last_sale_date is None else (1 << 1)) | (0 if self.upgrade_stars is None else (1 << 3)) | (0 if self.resell_min_stars is None else (1 << 4)) | (0 if self.title is None else (1 << 5)) | (0 if self.released_by is None else (1 << 6)) | (0 if self.per_user_total is None else (1 << 8)) | (0 if self.per_user_remains is None else (1 << 8)) | (0 if self.locked_until_date is None else (1 << 9)) | (0 if self.auction_slug is None else (1 << 11)) | (0 if self.gifts_per_round is None else (1 << 11)) | (0 if self.auction_start_date is None else (1 << 11)) | (0 if self.upgrade_variants is None else (1 << 12)) | (0 if self.background is None else (1 << 13))
         out += _struct.pack('<I', _flags_word)
         out += _struct.pack('<q', self.id)
         out += _tl._ser(self.sticker, _SCHEMA)
@@ -50932,6 +51136,8 @@ class StarGift:
             obj["peer_color_available"] = True
         if _flags_word & (1 << 11):
             obj["auction"] = True
+        if _flags_word & (1 << 14):
+            obj["new"] = True
         obj["id"] = _struct.unpack_from('<q', data, pos)[0]
         pos = pos + 8
         obj["sticker"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
@@ -54337,7 +54543,7 @@ class KeyboardButtonStyle:
         return f"KeyboardButtonStyle(bg_primary={self.bg_primary!r}, bg_danger={self.bg_danger!r}, bg_success={self.bg_success!r}, icon={self.icon!r})"
 
 class InputMessageReadMetric:
-    _CID = 0x402b4495
+    _CID = 0xea8fc40d
 
     def __init__(
         self,
@@ -54347,6 +54553,11 @@ class InputMessageReadMetric:
         active_time_in_view_ms: int,
         height_to_viewport_ratio_permille: int,
         seen_range_ratio_permille: int,
+        recommendation_id: int | None = None,
+        recommendation_rank: int | None = None,
+        recommendation_role: str | None = None,
+        surface: str | None = None,
+        event_time: int | None = None,
     ) -> None:
         self.msg_id = msg_id
         self.view_id = view_id
@@ -54354,6 +54565,11 @@ class InputMessageReadMetric:
         self.active_time_in_view_ms = active_time_in_view_ms
         self.height_to_viewport_ratio_permille = height_to_viewport_ratio_permille
         self.seen_range_ratio_permille = seen_range_ratio_permille
+        self.recommendation_id = recommendation_id
+        self.recommendation_rank = recommendation_rank
+        self.recommendation_role = recommendation_role
+        self.surface = surface
+        self.event_time = event_time
 
     def to_dict(self) -> dict:
         return {"_": "inputMessageReadMetric", **{
@@ -54363,11 +54579,28 @@ class InputMessageReadMetric:
             "active_time_in_view_ms": _tl._resolve(self.active_time_in_view_ms),
             "height_to_viewport_ratio_permille": _tl._resolve(self.height_to_viewport_ratio_permille),
             "seen_range_ratio_permille": _tl._resolve(self.seen_range_ratio_permille),
+            "recommendation_id": _tl._resolve(self.recommendation_id),
+            "recommendation_rank": _tl._resolve(self.recommendation_rank),
+            "recommendation_role": _tl._resolve(self.recommendation_role),
+            "surface": _tl._resolve(self.surface),
+            "event_time": _tl._resolve(self.event_time),
         }}
 
     def to_bytes(self) -> bytes:
-        out = b'\x95D+@'
+        out = b'\r\xc4\x8f\xea'
+        _flags_word = (0 if self.recommendation_id is None else (1 << 0)) | (0 if self.recommendation_rank is None else (1 << 1)) | (0 if self.recommendation_role is None else (1 << 2)) | (0 if self.surface is None else (1 << 3)) | (0 if self.event_time is None else (1 << 4))
         out += _struct.pack('<iqiiii', self.msg_id, self.view_id, self.time_in_view_ms, self.active_time_in_view_ms, self.height_to_viewport_ratio_permille, self.seen_range_ratio_permille)
+        out += _struct.pack('<I', _flags_word)
+        if _flags_word & (1 << 0):
+            out += _struct.pack('<q', self.recommendation_id)
+        if _flags_word & (1 << 1):
+            out += _struct.pack('<i', self.recommendation_rank)
+        if _flags_word & (1 << 2):
+            out += _tl._pack_string(self.recommendation_role)
+        if _flags_word & (1 << 3):
+            out += _tl._pack_string(self.surface)
+        if _flags_word & (1 << 4):
+            out += _struct.pack('<i', self.event_time)
         return out
 
     @classmethod
@@ -54375,6 +54608,21 @@ class InputMessageReadMetric:
         obj = {"_": "inputMessageReadMetric"}
         obj["msg_id"], obj["view_id"], obj["time_in_view_ms"], obj["active_time_in_view_ms"], obj["height_to_viewport_ratio_permille"], obj["seen_range_ratio_permille"], = _struct.unpack_from('<iqiiii', data, pos)
         pos += 28
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["recommendation_id"] = _struct.unpack_from('<q', data, pos)[0]
+            pos = pos + 8
+        if _flags_word & (1 << 1):
+            obj["recommendation_rank"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        if _flags_word & (1 << 2):
+            obj["recommendation_role"], pos = _tl._read_string(data, pos)
+        if _flags_word & (1 << 3):
+            obj["surface"], pos = _tl._read_string(data, pos)
+        if _flags_word & (1 << 4):
+            obj["event_time"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
         return obj, pos
 
     def __repr__(self) -> str:
@@ -56837,6 +57085,34 @@ class WalletTransactionPeerOnchainGift:
     def __repr__(self) -> str:
         return f"WalletTransactionPeerOnchainGift(action={self.action!r})"
 
+class WalletTransactionPeerStaking:
+    _CID = 0x9f7783f7
+
+    def __init__(
+        self,
+        action: Any,
+    ) -> None:
+        self.action = action
+
+    def to_dict(self) -> dict:
+        return {"_": "walletTransactionPeerStaking", **{
+            "action": _tl._resolve(self.action),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xf7\x83w\x9f'
+        out += _tl._ser(self.action, _SCHEMA)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "walletTransactionPeerStaking"}
+        obj["action"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"WalletTransactionPeerStaking(action={self.action!r})"
+
 class WalletTransaction:
     _CID = 0x952dc143
 
@@ -58205,3 +58481,481 @@ class TranscriptionModel:
 
     def __repr__(self) -> str:
         return f"TranscriptionModel(document={self.document!r}, languages={self.languages!r}, version={self.version!r})"
+
+class BotProfileWidget:
+    _CID = 0x7c1a8022
+
+    def __init__(
+        self,
+        payload: bytes,
+        can_query: bool | None = None,
+        background_query: bool | None = None,
+        public_data: str | None = None,
+        public_data_hash: int | None = None,
+        chat_data: str | None = None,
+    ) -> None:
+        self.can_query = can_query
+        self.background_query = background_query
+        self.payload = payload
+        self.public_data = public_data
+        self.public_data_hash = public_data_hash
+        self.chat_data = chat_data
+
+    def to_dict(self) -> dict:
+        return {"_": "botProfileWidget", **{
+            "can_query": _tl._resolve(self.can_query),
+            "background_query": _tl._resolve(self.background_query),
+            "payload": _tl._resolve(self.payload),
+            "public_data": _tl._resolve(self.public_data),
+            "public_data_hash": _tl._resolve(self.public_data_hash),
+            "chat_data": _tl._resolve(self.chat_data),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'"\x80\x1a|'
+        _flags_word = ((1 << 0) if self.can_query else 0) | ((1 << 1) if self.background_query else 0) | (0 if self.public_data is None else (1 << 2)) | (0 if self.public_data_hash is None else (1 << 2)) | (0 if self.chat_data is None else (1 << 3))
+        out += _struct.pack('<I', _flags_word)
+        out += _tl._pack_bytes(self.payload)
+        if _flags_word & (1 << 2):
+            out += _tl._pack_string(self.public_data)
+        if _flags_word & (1 << 2):
+            out += _struct.pack('<q', self.public_data_hash)
+        if _flags_word & (1 << 3):
+            out += _tl._pack_string(self.chat_data)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "botProfileWidget"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["can_query"] = True
+        if _flags_word & (1 << 1):
+            obj["background_query"] = True
+        obj["payload"], pos = _tl._read_bytes(data, pos)
+        if _flags_word & (1 << 2):
+            obj["public_data"], pos = _tl._read_string(data, pos)
+        if _flags_word & (1 << 2):
+            obj["public_data_hash"] = _struct.unpack_from('<q', data, pos)[0]
+            pos = pos + 8
+        if _flags_word & (1 << 3):
+            obj["chat_data"], pos = _tl._read_string(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"BotProfileWidget(can_query={self.can_query!r}, background_query={self.background_query!r}, payload={self.payload!r}, public_data={self.public_data!r})"
+
+class FeedPosition:
+    _CID = 0x5059dc73
+
+    def __init__(
+        self,
+        date: int,
+        peer: Any,
+        id: int,
+    ) -> None:
+        self.date = date
+        self.peer = peer
+        self.id = id
+
+    def to_dict(self) -> dict:
+        return {"_": "feedPosition", **{
+            "date": _tl._resolve(self.date),
+            "peer": _tl._resolve(self.peer),
+            "id": _tl._resolve(self.id),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b's\xdcYP'
+        out += _struct.pack('<i', self.date)
+        out += _tl._ser(self.peer, _SCHEMA)
+        out += _struct.pack('<i', self.id)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "feedPosition"}
+        obj["date"] = _struct.unpack_from('<i', data, pos)[0]
+        pos = pos + 4
+        obj["peer"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["id"] = _struct.unpack_from('<i', data, pos)[0]
+        pos = pos + 4
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"FeedPosition(date={self.date!r}, peer={self.peer!r}, id={self.id!r})"
+
+class FeedItemMessage:
+    _CID = 0x7e73b3a5
+
+    def __init__(
+        self,
+        message: Any,
+    ) -> None:
+        self.message = message
+
+    def to_dict(self) -> dict:
+        return {"_": "feedItemMessage", **{
+            "message": _tl._resolve(self.message),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xa5\xb3s~'
+        out += _tl._ser(self.message, _SCHEMA)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "feedItemMessage"}
+        obj["message"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"FeedItemMessage(message={self.message!r})"
+
+class FeedItemMessageGroup:
+    _CID = 0x652f4c71
+
+    def __init__(
+        self,
+        messages: list[Any],
+    ) -> None:
+        self.messages = messages
+
+    def to_dict(self) -> dict:
+        return {"_": "feedItemMessageGroup", **{
+            "messages": _tl._resolve(self.messages),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'qL/e'
+        out += _tl._serialize_field(self.messages, 'Vector<Message>', _SCHEMA)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "feedItemMessageGroup"}
+        obj["messages"], pos = _tl._read_vector(data, pos, 'Message', _SCHEMA_BY_CID)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"FeedItemMessageGroup(messages={self.messages!r})"
+
+class FeedItemInterestCategories:
+    _CID = 0x6be7187b
+
+    def __init__(self) -> None:
+        pass
+
+    def to_dict(self) -> dict:
+        return {"_": "feedItemInterestCategories", **{
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'{\x18\xe7k'
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "feedItemInterestCategories"}
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"FeedItemInterestCategories()"
+
+class InputFeedEvent:
+    _CID = 0x6f89170e
+
+    def __init__(
+        self,
+        peer: Any,
+        msg_id: int,
+        action: str,
+        surface: str,
+        recommendation_id: int | None = None,
+        recommendation_rank: int | None = None,
+        recommendation_role: str | None = None,
+        kind: str | None = None,
+        duration_ms: int | None = None,
+        event_time: int | None = None,
+        random_id: int | None = None,
+    ) -> None:
+        self.peer = peer
+        self.msg_id = msg_id
+        self.action = action
+        self.surface = surface
+        self.recommendation_id = recommendation_id
+        self.recommendation_rank = recommendation_rank
+        self.recommendation_role = recommendation_role
+        self.kind = kind
+        self.duration_ms = duration_ms
+        self.event_time = event_time
+        self.random_id = random_id
+
+    def to_dict(self) -> dict:
+        return {"_": "inputFeedEvent", **{
+            "peer": _tl._resolve(self.peer),
+            "msg_id": _tl._resolve(self.msg_id),
+            "action": _tl._resolve(self.action),
+            "surface": _tl._resolve(self.surface),
+            "recommendation_id": _tl._resolve(self.recommendation_id),
+            "recommendation_rank": _tl._resolve(self.recommendation_rank),
+            "recommendation_role": _tl._resolve(self.recommendation_role),
+            "kind": _tl._resolve(self.kind),
+            "duration_ms": _tl._resolve(self.duration_ms),
+            "event_time": _tl._resolve(self.event_time),
+            "random_id": _tl._resolve(self.random_id),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\x0e\x17\x89o'
+        _flags_word = (0 if self.recommendation_id is None else (1 << 0)) | (0 if self.recommendation_rank is None else (1 << 1)) | (0 if self.recommendation_role is None else (1 << 2)) | (0 if self.kind is None else (1 << 3)) | (0 if self.duration_ms is None else (1 << 4)) | (0 if self.event_time is None else (1 << 5)) | (0 if self.random_id is None else (1 << 6))
+        out += _tl._ser_peer(self.peer, 'InputPeer', _SCHEMA)
+        out += _struct.pack('<i', self.msg_id)
+        out += _tl._pack_string(self.action)
+        out += _tl._pack_string(self.surface)
+        out += _struct.pack('<I', _flags_word)
+        if _flags_word & (1 << 0):
+            out += _struct.pack('<q', self.recommendation_id)
+        if _flags_word & (1 << 1):
+            out += _struct.pack('<i', self.recommendation_rank)
+        if _flags_word & (1 << 2):
+            out += _tl._pack_string(self.recommendation_role)
+        if _flags_word & (1 << 3):
+            out += _tl._pack_string(self.kind)
+        if _flags_word & (1 << 4):
+            out += _struct.pack('<i', self.duration_ms)
+        if _flags_word & (1 << 5):
+            out += _struct.pack('<i', self.event_time)
+        if _flags_word & (1 << 6):
+            out += _struct.pack('<q', self.random_id)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "inputFeedEvent"}
+        obj["peer"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["msg_id"] = _struct.unpack_from('<i', data, pos)[0]
+        pos = pos + 4
+        obj["action"], pos = _tl._read_string(data, pos)
+        obj["surface"], pos = _tl._read_string(data, pos)
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["recommendation_id"] = _struct.unpack_from('<q', data, pos)[0]
+            pos = pos + 8
+        if _flags_word & (1 << 1):
+            obj["recommendation_rank"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        if _flags_word & (1 << 2):
+            obj["recommendation_role"], pos = _tl._read_string(data, pos)
+        if _flags_word & (1 << 3):
+            obj["kind"], pos = _tl._read_string(data, pos)
+        if _flags_word & (1 << 4):
+            obj["duration_ms"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        if _flags_word & (1 << 5):
+            obj["event_time"] = _struct.unpack_from('<i', data, pos)[0]
+            pos = pos + 4
+        if _flags_word & (1 << 6):
+            obj["random_id"] = _struct.unpack_from('<q', data, pos)[0]
+            pos = pos + 8
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"InputFeedEvent(peer={self.peer!r}, msg_id={self.msg_id!r}, action={self.action!r}, surface={self.surface!r})"
+
+class VoipModel:
+    _CID = 0x1736aece
+
+    def __init__(
+        self,
+        document: Any,
+        version: int,
+    ) -> None:
+        self.document = document
+        self.version = version
+
+    def to_dict(self) -> dict:
+        return {"_": "voipModel", **{
+            "document": _tl._resolve(self.document),
+            "version": _tl._resolve(self.version),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xce\xae6\x17'
+        out += _tl._ser(self.document, _SCHEMA)
+        out += _struct.pack('<i', self.version)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "voipModel"}
+        obj["document"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        obj["version"] = _struct.unpack_from('<i', data, pos)[0]
+        pos = pos + 4
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"VoipModel(document={self.document!r}, version={self.version!r})"
+
+class WalletStakingInfo:
+    _CID = 0x77f36bf3
+
+    def __init__(
+        self,
+        apr: float,
+        staked: int,
+        available: int,
+        pending_ton: int,
+        round_closes_at: int,
+        halted: bool | None = None,
+        deposits_closed: bool | None = None,
+    ) -> None:
+        self.halted = halted
+        self.deposits_closed = deposits_closed
+        self.apr = apr
+        self.staked = staked
+        self.available = available
+        self.pending_ton = pending_ton
+        self.round_closes_at = round_closes_at
+
+    def to_dict(self) -> dict:
+        return {"_": "walletStakingInfo", **{
+            "halted": _tl._resolve(self.halted),
+            "deposits_closed": _tl._resolve(self.deposits_closed),
+            "apr": _tl._resolve(self.apr),
+            "staked": _tl._resolve(self.staked),
+            "available": _tl._resolve(self.available),
+            "pending_ton": _tl._resolve(self.pending_ton),
+            "round_closes_at": _tl._resolve(self.round_closes_at),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xf3k\xf3w'
+        _flags_word = ((1 << 0) if self.halted else 0) | ((1 << 1) if self.deposits_closed else 0)
+        out += _struct.pack('<I', _flags_word)
+        out += _struct.pack('<dqqqi', self.apr, self.staked, self.available, self.pending_ton, self.round_closes_at)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "walletStakingInfo"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["halted"] = True
+        if _flags_word & (1 << 1):
+            obj["deposits_closed"] = True
+        obj["apr"], obj["staked"], obj["available"], obj["pending_ton"], obj["round_closes_at"], = _struct.unpack_from('<dqqqi', data, pos)
+        pos += 36
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"WalletStakingInfo(halted={self.halted!r}, deposits_closed={self.deposits_closed!r}, apr={self.apr!r}, staked={self.staked!r})"
+
+class WalletStakingPrepared:
+    _CID = 0x3ea23faf
+
+    def __init__(
+        self,
+        destination: str,
+        value: int,
+        body: bytes,
+    ) -> None:
+        self.destination = destination
+        self.value = value
+        self.body = body
+
+    def to_dict(self) -> dict:
+        return {"_": "walletStakingPrepared", **{
+            "destination": _tl._resolve(self.destination),
+            "value": _tl._resolve(self.value),
+            "body": _tl._resolve(self.body),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xaf?\xa2>'
+        out += _tl._pack_string(self.destination)
+        out += _struct.pack('<q', self.value)
+        out += _tl._pack_bytes(self.body)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "walletStakingPrepared"}
+        obj["destination"], pos = _tl._read_string(data, pos)
+        obj["value"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        obj["body"], pos = _tl._read_bytes(data, pos)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"WalletStakingPrepared(destination={self.destination!r}, value={self.value!r}, body={self.body!r})"
+
+class WalletStakingActionDeposit:
+    _CID = 0x55b9ed3b
+
+    def __init__(self) -> None:
+        pass
+
+    def to_dict(self) -> dict:
+        return {"_": "walletStakingActionDeposit", **{
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b';\xed\xb9U'
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "walletStakingActionDeposit"}
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"WalletStakingActionDeposit()"
+
+class WalletStakingActionWithdraw:
+    _CID = 0x0f18bd73
+
+    def __init__(self) -> None:
+        pass
+
+    def to_dict(self) -> dict:
+        return {"_": "walletStakingActionWithdraw", **{
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b's\xbd\x18\x0f'
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "walletStakingActionWithdraw"}
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"WalletStakingActionWithdraw()"
+
+class WalletStakingActionWithdrawPending:
+    _CID = 0x34e46ca8
+
+    def __init__(self) -> None:
+        pass
+
+    def to_dict(self) -> dict:
+        return {"_": "walletStakingActionWithdrawPending", **{
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xa8l\xe44'
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "walletStakingActionWithdrawPending"}
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"WalletStakingActionWithdrawPending()"

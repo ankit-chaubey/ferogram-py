@@ -3273,3 +3273,93 @@ class CancelStarGiftOnchainOffer:
 
     def __repr__(self) -> str:
         return f"CancelStarGiftOnchainOffer(offer_msg_id={self.offer_msg_id!r})"
+
+class GetResaleStarGiftsMerged:
+    _CID = 0x6d2df2ad
+
+    def __init__(
+        self,
+        gift_ids: list[int],
+        offset: str,
+        limit: int,
+        sort_by_price: bool | None = None,
+        sort_by_num: bool | None = None,
+        sort_desc: bool | None = None,
+        stars_only: bool | None = None,
+        ton_only: bool | None = None,
+        attributes_hash: int | None = None,
+        attributes: list[Any] | None = None,
+        query: str | None = None,
+    ) -> None:
+        self.sort_by_price = sort_by_price
+        self.sort_by_num = sort_by_num
+        self.sort_desc = sort_desc
+        self.stars_only = stars_only
+        self.ton_only = ton_only
+        self.attributes_hash = attributes_hash
+        self.gift_ids = gift_ids
+        self.attributes = attributes
+        self.query = query
+        self.offset = offset
+        self.limit = limit
+
+    def to_dict(self) -> dict:
+        return {"_": "payments.getResaleStarGiftsMerged", **{
+            "sort_by_price": _tl._resolve(self.sort_by_price),
+            "sort_by_num": _tl._resolve(self.sort_by_num),
+            "sort_desc": _tl._resolve(self.sort_desc),
+            "stars_only": _tl._resolve(self.stars_only),
+            "ton_only": _tl._resolve(self.ton_only),
+            "attributes_hash": _tl._resolve(self.attributes_hash),
+            "gift_ids": _tl._resolve(self.gift_ids),
+            "attributes": _tl._resolve(self.attributes),
+            "query": _tl._resolve(self.query),
+            "offset": _tl._resolve(self.offset),
+            "limit": _tl._resolve(self.limit),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xad\xf2-m'
+        _flags_word = ((1 << 1) if self.sort_by_price else 0) | ((1 << 2) if self.sort_by_num else 0) | ((1 << 4) if self.sort_desc else 0) | ((1 << 5) if self.stars_only else 0) | ((1 << 6) if self.ton_only else 0) | (0 if self.attributes_hash is None else (1 << 0)) | (0 if self.attributes is None else (1 << 3)) | (0 if self.query is None else (1 << 7))
+        out += _struct.pack('<I', _flags_word)
+        if _flags_word & (1 << 0):
+            out += _struct.pack('<q', self.attributes_hash)
+        out += _tl._serialize_field(self.gift_ids, 'Vector<long>', _SCHEMA)
+        if _flags_word & (1 << 3):
+            out += _tl._serialize_field(self.attributes, 'Vector<StarGiftAttributeId>', _SCHEMA)
+        if _flags_word & (1 << 7):
+            out += _tl._pack_string(self.query)
+        out += _tl._pack_string(self.offset)
+        out += _struct.pack('<i', self.limit)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "payments.getResaleStarGiftsMerged"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 1):
+            obj["sort_by_price"] = True
+        if _flags_word & (1 << 2):
+            obj["sort_by_num"] = True
+        if _flags_word & (1 << 4):
+            obj["sort_desc"] = True
+        if _flags_word & (1 << 5):
+            obj["stars_only"] = True
+        if _flags_word & (1 << 6):
+            obj["ton_only"] = True
+        if _flags_word & (1 << 0):
+            obj["attributes_hash"] = _struct.unpack_from('<q', data, pos)[0]
+            pos = pos + 8
+        obj["gift_ids"], pos = _tl._read_vector(data, pos, 'long', _SCHEMA_BY_CID)
+        if _flags_word & (1 << 3):
+            obj["attributes"], pos = _tl._read_vector(data, pos, 'StarGiftAttributeId', _SCHEMA_BY_CID)
+        if _flags_word & (1 << 7):
+            obj["query"], pos = _tl._read_string(data, pos)
+        obj["offset"], pos = _tl._read_string(data, pos)
+        obj["limit"] = _struct.unpack_from('<i', data, pos)[0]
+        pos = pos + 4
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"GetResaleStarGiftsMerged(sort_by_price={self.sort_by_price!r}, sort_by_num={self.sort_by_num!r}, sort_desc={self.sort_desc!r}, stars_only={self.stars_only!r})"

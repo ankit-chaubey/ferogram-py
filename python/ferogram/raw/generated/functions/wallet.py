@@ -955,3 +955,101 @@ class SetCardStickers:
 
     def __repr__(self) -> str:
         return f"SetCardStickers(stickers={self.stickers!r}, bg_nft_address={self.bg_nft_address!r})"
+
+class GetStakingInfo:
+    _CID = 0xa75d90fb
+
+    def __init__(self) -> None:
+        pass
+
+    def to_dict(self) -> dict:
+        return {"_": "wallet.getStakingInfo", **{
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xfb\x90]\xa7'
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "wallet.getStakingInfo"}
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"GetStakingInfo()"
+
+class Stake:
+    _CID = 0x321d6b4f
+
+    def __init__(
+        self,
+        amount: int,
+        stake_all: bool | None = None,
+    ) -> None:
+        self.stake_all = stake_all
+        self.amount = amount
+
+    def to_dict(self) -> dict:
+        return {"_": "wallet.stake", **{
+            "stake_all": _tl._resolve(self.stake_all),
+            "amount": _tl._resolve(self.amount),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'Ok\x1d2'
+        _flags_word = ((1 << 0) if self.stake_all else 0)
+        out += _struct.pack('<I', _flags_word)
+        out += _struct.pack('<q', self.amount)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "wallet.stake"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["stake_all"] = True
+        obj["amount"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"Stake(stake_all={self.stake_all!r}, amount={self.amount!r})"
+
+class Unstake:
+    _CID = 0xf46f432c
+
+    def __init__(
+        self,
+        amount: int,
+        withdraw_all: bool | None = None,
+    ) -> None:
+        self.withdraw_all = withdraw_all
+        self.amount = amount
+
+    def to_dict(self) -> dict:
+        return {"_": "wallet.unstake", **{
+            "withdraw_all": _tl._resolve(self.withdraw_all),
+            "amount": _tl._resolve(self.amount),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b',Co\xf4'
+        _flags_word = ((1 << 0) if self.withdraw_all else 0)
+        out += _struct.pack('<I', _flags_word)
+        out += _struct.pack('<q', self.amount)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "wallet.unstake"}
+        _flags_word, = _struct.unpack_from('<I', data, pos)
+        pos += 4
+        if _flags_word & (1 << 0):
+            obj["withdraw_all"] = True
+        obj["amount"] = _struct.unpack_from('<q', data, pos)[0]
+        pos = pos + 8
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"Unstake(withdraw_all={self.withdraw_all!r}, amount={self.amount!r})"

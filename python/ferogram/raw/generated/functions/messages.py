@@ -11555,3 +11555,88 @@ class GetTranscriptionModels:
 
     def __repr__(self) -> str:
         return f"GetTranscriptionModels(version={self.version!r})"
+
+class ReportFeedEvents:
+    _CID = 0xe4a2d5d0
+
+    def __init__(
+        self,
+        events: list[Any],
+    ) -> None:
+        self.events = events
+
+    def to_dict(self) -> dict:
+        return {"_": "messages.reportFeedEvents", **{
+            "events": _tl._resolve(self.events),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xd0\xd5\xa2\xe4'
+        out += _tl._serialize_field(self.events, 'Vector<InputFeedEvent>', _SCHEMA)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "messages.reportFeedEvents"}
+        obj["events"], pos = _tl._read_vector(data, pos, 'InputFeedEvent', _SCHEMA_BY_CID)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"ReportFeedEvents(events={self.events!r})"
+
+class ReportNotSpam:
+    _CID = 0xcbc097bb
+
+    def __init__(
+        self,
+        peer: Any,
+    ) -> None:
+        self.peer = peer
+
+    def to_dict(self) -> dict:
+        return {"_": "messages.reportNotSpam", **{
+            "peer": _tl._resolve(self.peer),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\xbb\x97\xc0\xcb'
+        out += _tl._ser_peer(self.peer, 'InputPeer', _SCHEMA)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "messages.reportNotSpam"}
+        obj["peer"], pos = _tl._read_object(data, pos, _SCHEMA_BY_CID)
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"ReportNotSpam(peer={self.peer!r})"
+
+class GetVoipModels:
+    _CID = 0x208de40b
+
+    def __init__(
+        self,
+        version: int,
+    ) -> None:
+        self.version = version
+
+    def to_dict(self) -> dict:
+        return {"_": "messages.getVoipModels", **{
+            "version": _tl._resolve(self.version),
+        }}
+
+    def to_bytes(self) -> bytes:
+        out = b'\x0b\xe4\x8d '
+        out += _struct.pack('<i', self.version)
+        return out
+
+    @classmethod
+    def from_bytes(cls, data: bytes, pos: int = 0) -> tuple[dict, int]:
+        obj = {"_": "messages.getVoipModels"}
+        obj["version"] = _struct.unpack_from('<i', data, pos)[0]
+        pos = pos + 4
+        return obj, pos
+
+    def __repr__(self) -> str:
+        return f"GetVoipModels(version={self.version!r})"
