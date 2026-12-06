@@ -17,7 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .types import Message, _peer_to_id, _int, _str, _bool
+from .types import Message
+from .types._util import _bool, _int, _peer_to_id, _str
 
 __all__ = [
     "NewMessage", "EditedMessage", "MessageDeletion",

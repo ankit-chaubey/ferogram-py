@@ -97,10 +97,13 @@ def test_message_flag_filters():
     assert F.mentioned(msg(mentioned=True))
     assert F.pinned(msg(pinned=True))
     assert F.via_bot(msg(via_bot_id=4))
-    assert F.photo(msg(has_photo=True))
-    assert F.document(msg(has_document=True))
-    assert F.media(msg(media={"_": "messageMediaPhoto"}))
-    assert not F.media(msg(media=None))
+    assert F.photo(msg(photo=object()))
+    assert not F.photo(msg(photo=None))
+    assert F.document(msg(document=object()))
+    assert F.video(msg(video=object()))
+    assert F.sticker(msg(sticker=object()))
+    assert F.media(msg(has_media=True))
+    assert not F.media(msg(has_media=False))
 
 
 def test_composition():

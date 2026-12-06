@@ -19,19 +19,19 @@ from .events import (
     vote_position,
 )
 from .message import (
-    album, all_updates, bot, channel, chat, command, document, endswith,
+    album, all_updates, audio, bot, channel, chat, command, document, endswith,
     forwarded, group, incoming, max_length, media, mentioned, min_length,
     no_bot, outgoing, photo, pinned, private, regex, reply, scheduled,
-    startswith, text, text_contains, user, via_bot,
+    startswith, sticker, text, text_contains, user, via_bot, video, voice,
 )
 
 __all__ = [
-    "AND", "Filter", "NOT", "OR", "action", "album", "all_updates", "and_", "bot",
+    "AND", "Filter", "NOT", "OR", "action", "album", "all_updates", "and_", "audio", "bot",
     "channel", "chat", "command", "constructor", "create", "data", "data_regex",
     "data_startswith", "document", "endswith", "forwarded", "group", "incoming",
     "inline", "max_length", "media", "mentioned", "min_length", "no_bot", "not_",
     "offline", "online", "or_", "outgoing", "participant_status", "passes", "photo",
     "pinned", "private", "reaction", "regex", "reply", "scheduled", "startswith",
-    "status", "text", "text_contains", "typing", "update_type", "user", "via_bot",
+    "status", "sticker", "text", "text_contains", "typing", "update_type", "user", "via_bot", "video", "voice",
     "vote_position", "wrap",
 ]

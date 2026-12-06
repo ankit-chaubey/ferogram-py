@@ -20,8 +20,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ..raw import tl as _tl
-from ..types import _peer_to_id
+from ..types._util import _peer_to_id
 from ..raw.generated._tl_schema import _SCHEMA
+from ..types import Peer
 from ..types import (
     ChatAction, Message,
 )
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
 class MessageMethods:
     """Sending, editing, searching and reacting to messages, polls and drafts."""
 
-    async def send_message(self, peer: Any, text: str, *,
+    async def send_message(self, peer: Peer, text: str, *,
                            parse_mode: str | None = None,
                            reply_to: int | None = None,
                            reply_markup=None,
@@ -94,7 +95,7 @@ class MessageMethods:
     async def send_to_self(self, text: str) -> None:
         await self.send_message("me", text)
 
-    async def edit_message(self, peer: Any, message_id: int, new_text: str, *,
+    async def edit_message(self, peer: Peer, message_id: int, new_text: str, *,
                            parse_mode: str | None = None,
                            reply_markup=None,
                            no_webpage: bool = True) -> None:
@@ -120,10 +121,10 @@ class MessageMethods:
             req["reply_markup"] = _markup_to_dict(reply_markup)
         await self._rpc(req)
 
-    async def delete_message(self, message_id: int, revoke: bool = True, *, peer: Any = None) -> None:
+    async def delete_message(self, message_id: int, revoke: bool = True, *, peer: Peer = None) -> None:
         await self.delete_messages([message_id], revoke, peer=peer)
 
-    async def delete_messages(self, message_ids: list[int], revoke: bool = True, *, peer: Any = None) -> None:
+    async def delete_messages(self, message_ids: list[int], revoke: bool = True, *, peer: Peer = None) -> None:
         if peer is not None:
             await self.delete_messages_in(peer, message_ids, revoke)
             return
@@ -133,7 +134,7 @@ class MessageMethods:
             "revoke": revoke,
         })
 
-    async def delete_messages_in(self, peer: Any, message_ids: list[int], revoke: bool = True) -> None:
+    async def delete_messages_in(self, peer: Peer, message_ids: list[int], revoke: bool = True) -> None:
         """Delete messages in a specific chat, using channels.deleteMessages for channels/supergroups."""
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
@@ -193,7 +194,7 @@ class MessageMethods:
             req["send_as"] = await self._resolve_peer(send_as)
         await self._rpc(req)
 
-    async def pin_message(self, peer: Any, message_id: int, *, notify: bool = False) -> None:
+    async def pin_message(self, peer: Peer, message_id: int, *, notify: bool = False) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.updatePinnedMessage",

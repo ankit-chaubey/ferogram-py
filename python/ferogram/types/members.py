@@ -1,0 +1,99 @@
+# Copyright (c) Ankit Chaubey <ankitchaubey.dev@gmail.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# ferogram is a high-performance Telegram MTProto framework written in Rust.
+# ferogram-py is a Python MTProto library powered by ferogram, delivering
+# native Rust performance through a clean and Pythonic API for building
+# Telegram clients, bots, and applications.
+#
+# Rust: https://github.com/ankit-chaubey/ferogram
+# Python: https://github.com/ankit-chaubey/ferogram-py
+#
+# If you use or modify this code, keep this notice at the top of the file
+# and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from ._util import _bool, _int, _str
+
+
+@dataclass
+class ChatMember:
+    user_id: int
+    rank: str
+    is_admin: bool
+    is_creator: bool
+    is_banned: bool
+    banned_until: int | None
+    joined_date: int | None
+    raw: dict = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "ChatMember":
+        t = d.get("_", "")
+        return cls(
+            user_id=_int(d, "user_id"),
+            rank=_str(d, "rank"),
+            is_admin="Admin" in t or "Creator" in t,
+            is_creator="Creator" in t,
+            is_banned="Banned" in t,
+            banned_until=d.get("banned_rights", {}).get("until_date") if isinstance(d.get("banned_rights"), dict) else None,
+            joined_date=d.get("date"),
+            raw=d,
+        )
+
+    def __repr__(self) -> str:
+        return f"ChatMember(user_id={self.user_id}, admin={self.is_admin})"
+
+
+@dataclass
+class InviteLinkMember:
+    user_id: int
+    date: int
+    approved: bool
+    requested: bool
+    via_chatlist: bool
+    raw: dict = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "InviteLinkMember":
+        return cls(
+            user_id=_int(d, "user_id"),
+            date=_int(d, "date"),
+            approved=_bool(d, "approved"),
+            requested=_bool(d, "requested"),
+            via_chatlist=_bool(d, "via_chatlist"),
+            raw=d,
+        )
+
+
+@dataclass
+class ReadParticipant:
+    user_id: int
+    date: int
+    raw: dict = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "ReadParticipant":
+        return cls(user_id=_int(d, "user_id"), date=_int(d, "date"), raw=d)
+
+
+@dataclass
+class AdminLogEvent:
+    id: int
+    date: int
+    user_id: int
+    action: dict
+    raw: dict = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "AdminLogEvent":
+        return cls(
+            id=_int(d, "id"),
+            date=_int(d, "date"),
+            user_id=_int(d, "user_id"),
+            action=d.get("action") or {},
+            raw=d,
+        )

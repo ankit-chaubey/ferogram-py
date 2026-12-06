@@ -242,6 +242,7 @@ class Client(AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethod
         self._handler_groups_sorted: dict[str, list[int]] = {}
         self._update_queue: asyncio.Queue | None = None
         self._peer_cache = PeerCache()
+        self._entities: dict[tuple[str, int], dict] = {}
         # Owns pts/qts/date/seq + per-channel pts and does the actual gap
         # detection/buffering (see ferogram-msgbox). Lives here, not on
         # DcConnection, so it survives a DC migration - `start()`/`_migrate()`
@@ -1038,25 +1039,13 @@ class Client(AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethod
                     msg = Message.from_tl(u.get("message") or {})
                     msg._client = self
                     return msg
-        if t == "updateShortSentMessage":
-            msg = Message(
-                id=resp.get("id", 0), text=text, sender_id=None,
-                peer_id=peer_id or {}, date=resp.get("date", 0), edit_date=None,
-                reply_to_msg_id=None, forward_from_id=None, media=resp.get("media"),
-                entities=resp.get("entities") or [], views=None, via_bot_id=None,
-                grouped_id=None, out=bool(resp.get("out", True)), mentioned=False,
-                silent=False, pinned=False, _raw=resp,
-            )
-            msg._client = self
-            return msg
-        self._log.warning("_extract_sent_message: unrecognised response type %r, constructing minimal Message", t)
-        msg = Message(
-            id=resp.get("id", 0), text=text, sender_id=None, peer_id=peer_id or {},
-            date=resp.get("date", 0), edit_date=None, reply_to_msg_id=None,
-            forward_from_id=None, media=resp.get("media"), entities=resp.get("entities") or [],
-            views=None, via_bot_id=None, grouped_id=None, out=True, mentioned=False,
-            silent=False, pinned=False, _raw=resp,
-        )
+        if t != "updateShortSentMessage":
+            self._log.warning("_extract_sent_message: unrecognised response type %r, constructing minimal Message", t)
+        msg = Message.from_tl({
+            "_": "message", "id": resp.get("id", 0), "message": text, "peer_id": peer_id or {},
+            "date": resp.get("date", 0), "media": resp.get("media"),
+            "entities": resp.get("entities"), "out": resp.get("out", True),
+        })
         msg._client = self
         return msg
 
@@ -1064,14 +1053,36 @@ class Client(AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethod
         if not isinstance(obj, dict):
             return
         for u in obj.get("users") or []:
-            if not isinstance(u, dict) or u.get("min"):
+            if not isinstance(u, dict):
+                continue
+            self._remember("user", u)
+            if u.get("min"):
                 continue
             uid = u.get("id")
             ah  = u.get("access_hash")
             if uid is not None and ah is not None:
                 self._peer_cache.store_user(uid, ah)
         for ch in obj.get("chats") or []:
+            self._remember(self._chat_kind(ch), ch)
             self._peer_cache.store_chat_entity(ch)
+
+    @staticmethod
+    def _chat_kind(ch: Any) -> str:
+        t = ch.get("_", "") if isinstance(ch, dict) else ""
+        return "channel" if t.startswith(("channel", "community")) else "chat"
+
+    def _remember(self, kind: str, entity: dict) -> None:
+        eid = entity.get("id")
+        if eid is None:
+            return
+        store = self._entities
+        old = store.get((kind, eid))
+        if old is not None and entity.get("min") and not old.get("min"):
+            return
+        store[(kind, eid)] = entity
+        if len(store) > 50_000:
+            for key in list(store)[:5_000]:
+                del store[key]
 
     async def _load_persisted_update_state(self) -> None:
         """If `catch_up=True`, restore `MessageBox` from whatever

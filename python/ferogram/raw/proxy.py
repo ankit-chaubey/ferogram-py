@@ -25,6 +25,8 @@ import random
 import re
 from typing import Any
 
+from ..types import Chat, User
+
 _INT_TYPES   = {"int", "long", "int32", "int64", "int128", "int256", "Int", "Long"}
 _FLOAT_TYPES = {"double"}
 _STR_TYPES   = {"string"}
@@ -323,6 +325,8 @@ async def resolve_peer(client: Any, peer: Any) -> dict:
         return peer
     if hasattr(peer, "to_dict"):
         return peer.to_dict()
+    if isinstance(peer, (User, Chat)):
+        peer = peer.id
     if isinstance(peer, str) and peer.lower() in ("me", "self"):
         return {"_": "inputPeerSelf"}
     if isinstance(peer, str):

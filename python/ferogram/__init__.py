@@ -45,6 +45,7 @@ from .types import User, Message, Chat, Dialog, ChatMember, UserFull
 from .types import Authorization, ForumTopic, BotInfo
 from .types import InviteLinkMember, ReadParticipant, AdminLogEvent
 from .types import StickerSetInfo, BroadcastStats, MegagroupStats, NotifySettings
+from .types import Audio, ChatType, Document, MessageEntity, Peer, Photo, Sticker, Video, Voice
 from .types import (
     ChatAction, PrivacyKey, PrivacyRule,
     InlineMessageId, InlineArticle, InlinePhoto, InlineDocument,
@@ -77,6 +78,8 @@ __all__ = [
     "StickerSetInfo", "BroadcastStats", "MegagroupStats", "NotifySettings",
     # Value types
     "ChatAction", "PrivacyKey", "PrivacyRule",
+    "ChatType", "Peer", "MessageEntity",
+    "Photo", "Document", "Video", "Audio", "Voice", "Sticker",
     "InlineMessageId", "InlineArticle", "InlinePhoto", "InlineDocument",
     # Keyboards
     "InlineButton", "InlineKeyboard", "ReplyButton", "ReplyKeyboard",

@@ -17,8 +17,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
+from ..types import Peer
 from ..types import (
     PrivacyKey, PrivacyRule,
     User,
@@ -135,7 +136,7 @@ class UserMethods:
         peer = result.get("peer", {}) if isinstance(result, dict) else {}
         return peer.get("user_id") or peer.get("channel_id") or peer.get("chat_id") or 0
 
-    async def resolve(self, peer: Any) -> dict:
+    async def resolve(self, peer: Peer) -> dict:
         return await self._resolve_peer(peer)
 
     async def warm_peer_cache_from_dialogs(self) -> None:

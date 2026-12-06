@@ -14,34 +14,35 @@ import support  # noqa: E402
 support.install()
 
 from ferogram import types as T  # noqa: E402
+from ferogram.types import _util as U  # noqa: E402
 
 
 def test_peer_to_id_users_chats_and_channels():
-    assert T._peer_to_id({"_": "peerUser", "user_id": 42}) == 42
-    assert T._peer_to_id({"_": "peerChat", "chat_id": 9}) == -9
-    channel = T._peer_to_id({"_": "peerChannel", "channel_id": 123})
+    assert U._peer_to_id({"_": "peerUser", "user_id": 42}) == 42
+    assert U._peer_to_id({"_": "peerChat", "chat_id": 9}) == -9
+    channel = U._peer_to_id({"_": "peerChannel", "channel_id": 123})
     assert channel < 0
     # users, chats and channels never collide for the same numeric id
-    assert len({T._peer_to_id({"_": "peerUser", "user_id": 5}),
-                T._peer_to_id({"_": "peerChat", "chat_id": 5}),
-                T._peer_to_id({"_": "peerChannel", "channel_id": 5})}) == 3
+    assert len({U._peer_to_id({"_": "peerUser", "user_id": 5}),
+                U._peer_to_id({"_": "peerChat", "chat_id": 5}),
+                U._peer_to_id({"_": "peerChannel", "channel_id": 5})}) == 3
 
 
 def test_peer_to_id_handles_missing_and_empty_values():
-    assert T._peer_to_id(None) is None
-    assert T._peer_to_id({}) is None
-    assert T._peer_to_id("not a peer") is None
-    assert T._peer_to_id({"_": "peerUser", "user_id": 0}) is None
+    assert U._peer_to_id(None) is None
+    assert U._peer_to_id({}) is None
+    assert U._peer_to_id("not a peer") is None
+    assert U._peer_to_id({"_": "peerUser", "user_id": 0}) is None
 
 
 def test_scalar_helpers_coerce_missing_values():
-    assert T._int({}, "x") == 0
-    assert T._int({"x": None}, "x", 5) == 5
-    assert T._int({"x": "7"}, "x") == 7
-    assert T._str({}, "x") == ""
-    assert T._str({"x": 3}, "x") == "3"
-    assert T._bool({}, "x") is False
-    assert T._bool({"x": True}, "x") is True
+    assert U._int({}, "x") == 0
+    assert U._int({"x": None}, "x", 5) == 5
+    assert U._int({"x": "7"}, "x") == 7
+    assert U._str({}, "x") == ""
+    assert U._str({"x": 3}, "x") == "3"
+    assert U._bool({}, "x") is False
+    assert U._bool({"x": True}, "x") is True
 
 
 def test_user_from_tl():
@@ -74,7 +75,7 @@ def test_chat_kinds():
     assert channel.is_channel and channel.is_broadcast and not channel.is_megagroup
     assert mega.is_channel and mega.is_megagroup
     assert not basic.is_channel and not basic.is_community
-    assert repr(basic) == "Chat(id=3, title='Small')"
+    assert repr(basic) == "Chat(id=-3, type=group, title='Small')"
 
 
 def test_message_from_tl():

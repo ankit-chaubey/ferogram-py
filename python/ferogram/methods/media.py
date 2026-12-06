@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from .._ferogram import DcConnection
 from ..raw import tl as _tl
 from ..raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
+from ..types import Peer
 from ..types import (
     Message,
 )
@@ -73,7 +74,7 @@ def _photo_size_bytes(size: dict) -> int:
 class MediaMethods:
     """Sending media, uploads and downloads."""
 
-    async def send_photo(self, peer: Any, path: str, caption: str = "", *,
+    async def send_photo(self, peer: Peer, path: str, caption: str = "", *,
                          parse_mode: str | None = None,
                          reply_to: int | None = None) -> Message:
         if not os.path.isfile(path):
@@ -105,7 +106,7 @@ class MediaMethods:
                         parse_mode: str | None = None) -> dict:
         return await self.send_document(peer, path, caption, mime_type, parse_mode=parse_mode)
 
-    async def send_document(self, peer: Any, path: str, caption: str = "", mime_type: str | None = None, *,
+    async def send_document(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
                              parse_mode: str | None = None,
                              reply_to: int | None = None) -> Message:
         if not os.path.isfile(path):

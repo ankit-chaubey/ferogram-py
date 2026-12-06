@@ -41,7 +41,7 @@ def _attr(name: str, default: Any = False):
 
 def _is_post(m: Any) -> bool:
     msg = inner(m)
-    if (getattr(msg, "_raw", None) or {}).get("post"):
+    if (getattr(msg, "raw", None) or {}).get("post"):
         return True
     peer = getattr(msg, "peer_id", None)
     if isinstance(peer, dict) and peer:
@@ -58,9 +58,12 @@ private = _flag("private", lambda m: (chat_id_of(m) or 0) > 0)
 group = _flag("group", lambda m: (chat_id_of(m) or 0) < 0 and not _is_post(m))
 channel = _flag("channel", lambda m: (chat_id_of(m) or 0) < 0 and _is_post(m))
 text = _flag("text", lambda m: bool(text_of(m)))
-photo = _flag("photo", _attr("has_photo"))
-document = _flag("document", _attr("has_document"))
-media = _flag("media", lambda m: bool(_attr("media", None)(m)))
+def _has(name: str) -> Filter:
+    return _flag(name, lambda m: _attr(name, None)(m) is not None)
+
+
+photo, document, video, audio, voice, sticker = map(_has, ("photo", "document", "video", "audio", "voice", "sticker"))
+media = _flag("media", _attr("has_media"))
 outgoing = _flag("outgoing", _attr("out"))
 incoming = _flag("incoming", lambda m: not _attr("out", True)(m))
 mentioned = _flag("mentioned", _attr("mentioned"))

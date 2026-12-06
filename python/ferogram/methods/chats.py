@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from ..types import Peer
 from ..types import (
     Chat,
 )
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
 class ChatMethods:
     """Chat and channel lifecycle, settings, forums, photos and statistics."""
 
-    async def get_chat(self, peer: Any) -> "Chat | None":
+    async def get_chat(self, peer: Peer) -> "Chat | None":
         from ..types import Chat as _Chat
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
@@ -58,14 +59,7 @@ class ChatMethods:
             raw = users[0] if users else None
             if not raw:
                 return None
-            return _Chat(
-                id=raw.get("id", 0),
-                title=((raw.get("first_name") or "") + " " + (raw.get("last_name") or "")).strip(),
-                username=raw.get("username"),
-                is_channel=False, is_megagroup=False, is_gigagroup=False,
-                is_broadcast=False, is_community=False, members_count=None,
-                access_hash=raw.get("access_hash", 0), _raw=raw,
-            )
+            return _Chat.from_tl(raw)
         return None
 
     def _resolve_chat_invite_join_result(self, result: Any) -> dict | None:
