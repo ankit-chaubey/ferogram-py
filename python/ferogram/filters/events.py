@@ -68,18 +68,14 @@ def reaction(*emojis: str) -> Filter:
     return create(lambda r: bool(set(getattr(r, "new_reactions", [])) & wanted), "reaction")
 
 
-def participant_status(*statuses: str) -> Filter:
-    wanted = set(statuses)
-    return create(lambda p: getattr(p, "status", None) in wanted, "participant_status")
-
-
-def constructor(cid: int) -> Filter:
-    return _eq("constructor_id", cid, "constructor")
+def participant_action(*actions: str) -> Filter:
+    wanted = set(actions)
+    return create(lambda p: getattr(p, "action", None) in wanted, "participant_action")
 
 
 def update_type(name: str) -> Filter:
-    return _eq("type_name", name, "update_type")
+    return _eq("type", name, "update_type")
 
 
-def vote_position(index: int) -> Filter:
-    return create(lambda v: index in getattr(v, "positions", []), "vote_position")
+def poll_option(option: bytes) -> Filter:
+    return create(lambda v: option in getattr(v, "options", []), "poll_option")

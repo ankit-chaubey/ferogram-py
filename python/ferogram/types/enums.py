@@ -56,3 +56,18 @@ class ChatType(str, Enum):
     SUPERGROUP = "supergroup"
     CHANNEL    = "channel"
     COMMUNITY  = "community"
+
+
+class ParseMode(str, Enum):
+    MARKDOWN = "markdown"
+    HTML     = "html"
+
+    @classmethod
+    def _missing_(cls, value: object):
+        if isinstance(value, str):
+            name = value.strip().lower()
+            if name in ("md", "markdown"):
+                return cls.MARKDOWN
+            if name == "html":
+                return cls.HTML
+        return None

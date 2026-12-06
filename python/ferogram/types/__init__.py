@@ -16,7 +16,7 @@ from .account import Authorization, BotInfo, NotifySettings
 from .chat import Chat
 from .dialog import Dialog
 from .entity import MessageEntity
-from .enums import ChatAction, ChatType, PrivacyKey, PrivacyRule
+from .enums import ChatAction, ChatType, ParseMode, PrivacyKey, PrivacyRule
 from .forum import ForumTopic
 from .inline import InlineArticle, InlineDocument, InlineMessageId, InlinePhoto
 from .media import Audio, Document, Media, Photo, Sticker, Video, Voice
@@ -32,7 +32,7 @@ __all__ = [
     "Chat", "ChatAction", "ChatMember", "ChatType", "Dialog", "Document",
     "ForumTopic", "InlineArticle", "InlineDocument", "InlineMessageId",
     "InlinePhoto", "InviteLinkMember", "Media", "MegagroupStats", "Message",
-    "MessageEntity", "NotifySettings", "Peer", "Photo", "PrivacyKey",
+    "MessageEntity", "NotifySettings", "ParseMode", "Peer", "Photo", "PrivacyKey",
     "PrivacyRule", "ReadParticipant", "Sticker", "StickerSetInfo", "User",
     "UserFull", "Video", "Voice",
 ]

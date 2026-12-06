@@ -247,7 +247,7 @@ def test_routing_of_short_and_previously_unrouted_updates():
     assert c._route_update({"_": "updateDeleteChannelMessages", "channel_id": 5, "messages": [1], "pts": 1, "pts_count": 1})[0] == "message_deleted"
     kind, ev = c._route_update({"_": "updateBotChatInviteRequester", "peer": {"_": "peerChannel", "channel_id": 7}, "date": 1, "user_id": 2, "about": "", "invite": {}, "qts": 1})
     jr = updates.wrap_update(kind, ev)
-    assert kind == "join_request" and jr.channel_id == 7 and jr.user_id == 2
+    assert kind == "join_request" and jr.chat_id == -(1_000_000_000 + 7) and jr.user_id == 2
     assert c._route_update({"_": "updateBotMessageReaction"})[0] == "message_reaction"
     assert "updateBotJoinRequest" not in Client._SIMPLE_ROUTE_MAP
 
@@ -256,7 +256,7 @@ def test_inline_callback_query_does_not_crash():
     q = updates.CallbackQuery.from_tl({"_": "updateInlineBotCallbackQuery", "query_id": 1, "user_id": 2,
                                         "msg_id": {"_": "inputBotInlineMessageID", "dc_id": 2, "id": 5, "access_hash": 7},
                                         "chat_instance": 1, "data": b"x"})
-    assert q.message_id == 0 and q.inline_message_id["id"] == 5
+    assert q.message_id == 0 and q.inline_message_id.dc_id == 2
     plain = updates.CallbackQuery.from_tl({"_": "updateBotCallbackQuery", "query_id": 1, "user_id": 2, "peer": {"_": "peerUser", "user_id": 2}, "msg_id": 8, "chat_instance": 1})
     assert plain.message_id == 8 and plain.inline_message_id is None
 

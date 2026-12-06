@@ -20,6 +20,7 @@ from typing import Any
 from ._util import _peer_to_id
 from .chat import Chat
 from .entity import MessageEntity
+from .enums import ParseMode
 from .media import Audio, Document, Media, Photo, Sticker, Video, Voice, parse_media
 from .user import User
 
@@ -135,7 +136,7 @@ class Message:
             )
         return self._client
 
-    async def respond(self, text: str, *, parse_mode: str | None = None,
+    async def respond(self, text: str, *, parse_mode: ParseMode | str | None = None,
                       reply_markup: Any = None) -> "Message":
         """Send a new message to the same chat, without quoting."""
         client = self._require_client()
@@ -143,7 +144,7 @@ class Message:
             self.chat_id, text, parse_mode=parse_mode, reply_markup=reply_markup,
         )
 
-    async def reply(self, text: str, *, parse_mode: str | None = None,
+    async def reply(self, text: str, *, parse_mode: ParseMode | str | None = None,
                     reply_markup: Any = None) -> "Message":
         """Send a message that quotes this message."""
         client = self._require_client()
@@ -160,7 +161,7 @@ class Message:
         client = self._require_client()
         await client.delete_messages_in(self.chat_id, [self.id], revoke=revoke)
 
-    async def edit(self, new_text: str, *, parse_mode: str | None = None) -> None:
+    async def edit(self, new_text: str, *, parse_mode: ParseMode | str | None = None) -> None:
         client = self._require_client()
         await client.edit_message(self.chat_id, self.id, new_text, parse_mode=parse_mode)
 
@@ -194,7 +195,7 @@ class Message:
         return msg
 
     async def reply_photo(self, path: str, caption: str = "", *,
-                          parse_mode: str | None = None) -> "Message":
+                          parse_mode: ParseMode | str | None = None) -> "Message":
         client = self._require_client()
         return await client.send_photo(
             self.chat_id, path, caption, parse_mode=parse_mode, reply_to=self.id,
@@ -202,7 +203,7 @@ class Message:
 
     async def reply_document(self, path: str, caption: str = "",
                               mime_type: str | None = None, *,
-                              parse_mode: str | None = None) -> "Message":
+                              parse_mode: ParseMode | str | None = None) -> "Message":
         client = self._require_client()
         return await client.send_document(
             self.chat_id, path, caption, mime_type, parse_mode=parse_mode, reply_to=self.id,

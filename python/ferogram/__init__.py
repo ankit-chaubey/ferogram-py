@@ -32,7 +32,7 @@ atexit.register(time.sleep, 0.02)
 from .client import Client, StopPropagation, ContinuePropagation, TransferHandle, TransferCancelled
 from .client import TransferLimits, available_qualities
 from . import filters
-from .errors import RpcError, FloodWait
+from .errors import BadRequest, FloodWait, Forbidden, NotAcceptable, RpcError, ServerError, Unauthorized, retry_flood
 
 # Session classes stay in Rust
 from ._ferogram import (
@@ -45,7 +45,7 @@ from .types import User, Message, Chat, Dialog, ChatMember, UserFull
 from .types import Authorization, ForumTopic, BotInfo
 from .types import InviteLinkMember, ReadParticipant, AdminLogEvent
 from .types import StickerSetInfo, BroadcastStats, MegagroupStats, NotifySettings
-from .types import Audio, ChatType, Document, MessageEntity, Peer, Photo, Sticker, Video, Voice
+from .types import Audio, ChatType, ParseMode, Document, MessageEntity, Peer, Photo, Sticker, Video, Voice
 from .types import (
     ChatAction, PrivacyKey, PrivacyRule,
     InlineMessageId, InlineArticle, InlinePhoto, InlineDocument,
@@ -60,11 +60,12 @@ from .updates import (
     CallbackQuery, InlineQuery, InlineSend,
     UserStatus, ParticipantUpdate, JoinRequest,
     MessageReaction, PollVote, BotStopped,
-    ShippingQuery, PreCheckoutQuery, ChatBoost, RawUpdate,
+    ShippingQuery, PreCheckoutQuery, ChatBoost, RawUpdate, ChatActionUpdate,
 )
 
 __all__ = [
-    "RpcError", "FloodWait",
+    "RpcError", "FloodWait", "BadRequest", "Unauthorized", "Forbidden", "NotAcceptable", "ServerError",
+    "retry_flood",
     # Core
     "Client", "filters", "StopPropagation", "ContinuePropagation",
     "TransferHandle", "TransferCancelled", "TransferLimits", "available_qualities",
@@ -78,7 +79,7 @@ __all__ = [
     "StickerSetInfo", "BroadcastStats", "MegagroupStats", "NotifySettings",
     # Value types
     "ChatAction", "PrivacyKey", "PrivacyRule",
-    "ChatType", "Peer", "MessageEntity",
+    "ChatType", "Peer", "MessageEntity", "ParseMode",
     "Photo", "Document", "Video", "Audio", "Voice", "Sticker",
     "InlineMessageId", "InlineArticle", "InlinePhoto", "InlineDocument",
     # Keyboards
@@ -87,7 +88,7 @@ __all__ = [
     # Update events
     "NewMessage", "EditedMessage", "MessageDeletion",
     "CallbackQuery", "InlineQuery", "InlineSend",
-    "UserStatus", "ParticipantUpdate", "JoinRequest",
+    "UserStatus", "ChatActionUpdate", "ParticipantUpdate", "JoinRequest",
     "MessageReaction", "PollVote", "BotStopped",
     "ShippingQuery", "PreCheckoutQuery", "ChatBoost", "RawUpdate",
 ]

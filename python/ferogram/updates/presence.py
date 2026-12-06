@@ -1,0 +1,105 @@
+# Copyright (c) Ankit Chaubey <ankitchaubey.dev@gmail.com>
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# ferogram is a high-performance Telegram MTProto framework written in Rust.
+# ferogram-py is a Python MTProto library powered by ferogram, delivering
+# native Rust performance through a clean and Pythonic API for building
+# Telegram clients, bots, and applications.
+#
+# Rust: https://github.com/ankit-chaubey/ferogram
+# Python: https://github.com/ankit-chaubey/ferogram-py
+#
+# If you use or modify this code, keep this notice at the top of the file
+# and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+
+from ..types import ChatAction
+from ..types._util import _bool, _int, _peer_to_id
+from .base import Update, channel_chat_id
+
+_ACTIONS = {
+    "sendMessageTypingAction": ChatAction.TYPING,
+    "sendMessageUploadPhotoAction": ChatAction.UPLOAD_PHOTO,
+    "sendMessageRecordVideoAction": ChatAction.RECORD_VIDEO,
+    "sendMessageUploadVideoAction": ChatAction.UPLOAD_VIDEO,
+    "sendMessageRecordAudioAction": ChatAction.RECORD_AUDIO,
+    "sendMessageUploadAudioAction": ChatAction.UPLOAD_AUDIO,
+    "sendMessageUploadDocumentAction": ChatAction.UPLOAD_DOCUMENT,
+    "sendMessageChooseStickerAction": ChatAction.CHOOSE_STICKER,
+    "sendMessageRecordRoundAction": ChatAction.RECORD_ROUND,
+    "sendMessageUploadRoundAction": ChatAction.UPLOAD_ROUND,
+    "sendMessageCancelAction": ChatAction.CANCEL,
+}
+
+
+@dataclass
+class UserStatus(Update):
+    class Status(str, Enum):
+        ONLINE = "online"
+        OFFLINE = "offline"
+        RECENTLY = "recently"
+        LAST_WEEK = "last_week"
+        LAST_MONTH = "last_month"
+        EMPTY = "empty"
+
+    user_id: int
+    status: Status
+    until: int | None
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "UserStatus":
+        st = d.get("status") or {}
+        kind = (st.get("_") or "").removeprefix("userStatus")
+        status = {
+            "Online": cls.Status.ONLINE, "Offline": cls.Status.OFFLINE,
+            "Recently": cls.Status.RECENTLY, "LastWeek": cls.Status.LAST_WEEK,
+            "LastMonth": cls.Status.LAST_MONTH,
+        }.get(kind, cls.Status.EMPTY)
+        return cls(
+            user_id=_int(d, "user_id"), status=status,
+            until=st.get("expires") or st.get("was_online"), raw=d,
+        )
+
+    @property
+    def online(self) -> bool:
+        return self.status is self.Status.ONLINE
+
+    async def get_sender(self) -> object:
+        return await self._fetch_user(self.user_id)
+
+
+@dataclass
+class ChatActionUpdate(Update):
+    chat_id: int | None
+    user_id: int | None
+    action: ChatAction | None
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "ChatActionUpdate":
+        who = _peer_to_id(d.get("from_id")) if d.get("from_id") else d.get("user_id")
+        chat_id = channel_chat_id(d.get("channel_id"))
+        if chat_id is None:
+            chat_id = -d["chat_id"] if d.get("chat_id") else d.get("user_id")
+        action = d.get("action") or {}
+        return cls(chat_id=chat_id, user_id=who, action=_ACTIONS.get(action.get("_")), raw=d)
+
+    async def get_sender(self) -> object:
+        return await self._fetch_user(self.user_id)
+
+
+@dataclass
+class BotStopped(Update):
+    user_id: int
+    date: int
+    stopped: bool
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "BotStopped":
+        return cls(user_id=_int(d, "user_id"), date=_int(d, "date"), stopped=_bool(d, "stopped"), raw=d)
+
+    async def get_sender(self) -> object:
+        return await self._fetch_user(self.user_id)

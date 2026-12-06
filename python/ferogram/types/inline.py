@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import struct
 from dataclasses import dataclass
 
 
@@ -21,6 +22,14 @@ from dataclasses import dataclass
 class InlineMessageId:
     dc_id: int
     id_bytes: bytes
+
+    @classmethod
+    def from_tl(cls, d: dict) -> "InlineMessageId":
+        if d.get("_") == "inputBotInlineMessageID64":
+            packed = struct.pack("<qiq", d.get("owner_id", 0), d.get("id", 0), d.get("access_hash", 0))
+        else:
+            packed = struct.pack("<qq", d.get("id", 0), d.get("access_hash", 0))
+        return cls(d.get("dc_id", 0), packed)
 
     def __repr__(self) -> str:
         return f"InlineMessageId(dc_id={self.dc_id}, len={len(self.id_bytes)})"

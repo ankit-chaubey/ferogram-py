@@ -14,9 +14,8 @@
 
 from .base import AND, NOT, OR, Filter, and_, create, not_, or_, passes, wrap
 from .events import (
-    action, constructor, data, data_regex, data_startswith, inline, offline,
-    online, participant_status, reaction, status, typing, update_type,
-    vote_position,
+    action, data, data_regex, data_startswith, inline, offline,
+    online, participant_action, poll_option, reaction, status, typing, update_type,
 )
 from .message import (
     album, all_updates, audio, bot, channel, chat, command, document, endswith,
@@ -27,11 +26,11 @@ from .message import (
 
 __all__ = [
     "AND", "Filter", "NOT", "OR", "action", "album", "all_updates", "and_", "audio", "bot",
-    "channel", "chat", "command", "constructor", "create", "data", "data_regex",
+    "channel", "chat", "command", "create", "data", "data_regex",
     "data_startswith", "document", "endswith", "forwarded", "group", "incoming",
     "inline", "max_length", "media", "mentioned", "min_length", "no_bot", "not_",
-    "offline", "online", "or_", "outgoing", "participant_status", "passes", "photo",
+    "offline", "online", "or_", "outgoing", "participant_action", "poll_option", "passes", "photo",
     "pinned", "private", "reaction", "regex", "reply", "scheduled", "startswith",
     "status", "sticker", "text", "text_contains", "typing", "update_type", "user", "via_bot", "video", "voice",
-    "vote_position", "wrap",
+    "wrap",
 ]

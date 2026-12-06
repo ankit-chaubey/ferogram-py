@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 from ..raw import tl as _tl
 from ..types._util import _peer_to_id
 from ..raw.generated._tl_schema import _SCHEMA
-from ..types import Peer
+from ..types import ParseMode, Peer
 from ..types import (
     ChatAction, Message,
 )
@@ -40,7 +40,7 @@ class MessageMethods:
     """Sending, editing, searching and reacting to messages, polls and drafts."""
 
     async def send_message(self, peer: Peer, text: str, *,
-                           parse_mode: str | None = None,
+                           parse_mode: ParseMode | str | None = None,
                            reply_to: int | None = None,
                            reply_markup=None,
                            no_webpage: bool = True,
@@ -53,9 +53,9 @@ class MessageMethods:
                            effect: int | None = None,
                            invert_media: bool = False) -> Message:
         pm = self._resolve_pm(parse_mode)
-        if pm in ("markdown", "md"):
+        if pm is ParseMode.MARKDOWN:
             plain, entities = _tl.parse_markdown(text)
-        elif pm == "html":
+        elif pm is ParseMode.HTML:
             plain, entities = _tl.parse_html(text)
         else:
             plain, entities = text, []
@@ -96,13 +96,13 @@ class MessageMethods:
         await self.send_message("me", text)
 
     async def edit_message(self, peer: Peer, message_id: int, new_text: str, *,
-                           parse_mode: str | None = None,
+                           parse_mode: ParseMode | str | None = None,
                            reply_markup=None,
                            no_webpage: bool = True) -> None:
         pm = self._resolve_pm(parse_mode)
-        if pm in ("markdown", "md"):
+        if pm is ParseMode.MARKDOWN:
             plain, entities = _tl.parse_markdown(new_text)
-        elif pm == "html":
+        elif pm is ParseMode.HTML:
             plain, entities = _tl.parse_html(new_text)
         else:
             plain, entities = new_text, []

@@ -36,6 +36,7 @@ from .types import (
 )
 from .errors import RpcError
 from .filters import passes as _passes
+from .types import ParseMode
 from .updates import wrap_update
 from .methods import (
     AuthMethods,
@@ -132,7 +133,7 @@ class Client(AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethod
         session_string: str | None = None,
         update_queue_capacity: int | None = None,
         update_overflow: str | None = "drop_oldest",
-        parse_mode: str | None = None,
+        parse_mode: ParseMode | str | None = None,
         workers: int = 4,
         flood_sleep_threshold: int = 60,
         transfer_limits: "TransferLimits | None" = None,
@@ -251,8 +252,9 @@ class Client(AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethod
         self._message_box = MessageBox()
         self.raw = RawProxy(self)
 
-    def _resolve_pm(self, local: str | None) -> str | None:
-        return local if local is not None else self.parse_mode
+    def _resolve_pm(self, local: ParseMode | str | None) -> ParseMode | None:
+        mode = local if local is not None else self.parse_mode
+        return None if mode in (None, "", "none") else ParseMode(mode)
 
     def _require_creds(self) -> tuple[int, str]:
         if not self.api_id or not self.api_hash:

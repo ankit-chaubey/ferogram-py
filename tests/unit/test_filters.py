@@ -145,28 +145,44 @@ def test_inline_filter():
 
 
 def test_presence_and_action_filters():
-    assert F.online(NS(online=True))
-    assert F.offline(NS(online=False))
-    assert F.status("recently")(NS(status="recently"))
-    assert F.typing(NS(action="typing"))
-    assert not F.typing(NS(action="uploading"))
-    assert F.action("recording")(NS(action="recording"))
-    assert F.participant_status("kicked", "left")(NS(status="left"))
-    assert not F.participant_status("kicked")(NS(status="joined"))
+    from ferogram.updates import wrap_update
+
+    on = wrap_update("user_status", {"user_id": 1, "status": {"_": "userStatusOnline", "expires": 5}})
+    off = wrap_update("user_status", {"user_id": 1, "status": {"_": "userStatusRecently"}})
+    assert F.online(on) and F.offline(off)
+    assert F.status("recently")(off) and not F.status("recently")(on)
+    typing = wrap_update("chat_action", {"chat_id": 4, "user_id": 2,
+                                         "action": {"_": "sendMessageTypingAction"}})
+    upload = wrap_update("chat_action", {"chat_id": 4, "user_id": 2,
+                                         "action": {"_": "sendMessageUploadPhotoAction"}})
+    assert F.typing(typing) and not F.typing(upload)
+    assert F.action("upload_photo")(upload)
+    join = wrap_update("participant_update", {"channel_id": 5, "user_id": 2,
+                                              "new_participant": {"_": "channelParticipant", "user_id": 2}})
+    left = wrap_update("participant_update", {"channel_id": 5, "user_id": 2,
+                                              "prev_participant": {"_": "channelParticipant", "user_id": 2}})
+    assert F.participant_action("joined")(join) and not F.participant_action("joined")(left)
+    assert F.participant_action("kicked", "left")(left)
 
 
 def test_reaction_and_poll_filters():
-    assert F.reaction("👍", "🔥")(NS(new_reactions=["🔥"]))
-    assert not F.reaction("👍")(NS(new_reactions=["🔥"]))
-    assert not F.reaction("👍")(NS(new_reactions=[]))
-    assert F.vote_position(1)(NS(positions=[0, 1]))
-    assert not F.vote_position(2)(NS(positions=[0, 1]))
+    from ferogram.updates import wrap_update
+
+    r = wrap_update("message_reaction", {
+        "peer": {"_": "peerUser", "user_id": 2}, "msg_id": 1,
+        "new_reactions": [{"_": "reactionEmoji", "emoticon": "\U0001f525"}]})
+    assert F.reaction("\U0001f44d", "\U0001f525")(r)
+    assert not F.reaction("\U0001f44d")(r)
+    v = wrap_update("poll_vote", {"poll_id": 1, "peer": {"_": "peerUser", "user_id": 2}, "options": [b"\x01"]})
+    assert F.poll_option(b"\x01")(v) and not F.poll_option(b"\x02")(v)
 
 
 def test_raw_update_filters():
-    assert F.constructor(0xDEADBEEF)(NS(constructor_id=0xDEADBEEF))
-    assert not F.constructor(1)(NS(constructor_id=2))
-    assert F.update_type("updateWalletState")(NS(type_name="updateWalletState"))
+    from ferogram.updates import wrap_update
+
+    raw = wrap_update("nope", {"_": "updateWalletState"})
+    assert F.update_type("updateWalletState")(raw)
+    assert not F.update_type("other")(raw)
 
 
 def test_length_filters():

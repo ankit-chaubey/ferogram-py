@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from .._ferogram import DcConnection
 from ..raw import tl as _tl
 from ..raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
-from ..types import Peer
+from ..types import ParseMode, Peer
 from ..types import (
     Message,
 )
@@ -75,14 +75,14 @@ class MediaMethods:
     """Sending media, uploads and downloads."""
 
     async def send_photo(self, peer: Peer, path: str, caption: str = "", *,
-                         parse_mode: str | None = None,
+                         parse_mode: ParseMode | str | None = None,
                          reply_to: int | None = None) -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         pm = self._resolve_pm(parse_mode)
-        if pm in ("markdown", "md"):
+        if pm is ParseMode.MARKDOWN:
             plain_cap, cap_entities = _tl.parse_markdown(caption)
-        elif pm == "html":
+        elif pm is ParseMode.HTML:
             plain_cap, cap_entities = _tl.parse_html(caption)
         else:
             plain_cap, cap_entities = caption, []
@@ -103,18 +103,18 @@ class MediaMethods:
         return self._extract_sent_message(resp, text=plain_cap, peer_id=input_peer)
 
     async def send_file(self, peer: str, path: str, caption: str = "", mime_type: str | None = None, *,
-                        parse_mode: str | None = None) -> dict:
+                        parse_mode: ParseMode | str | None = None) -> dict:
         return await self.send_document(peer, path, caption, mime_type, parse_mode=parse_mode)
 
     async def send_document(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
-                             parse_mode: str | None = None,
+                             parse_mode: ParseMode | str | None = None,
                              reply_to: int | None = None) -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         pm = self._resolve_pm(parse_mode)
-        if pm in ("markdown", "md"):
+        if pm is ParseMode.MARKDOWN:
             plain_cap, cap_entities = _tl.parse_markdown(caption)
-        elif pm == "html":
+        elif pm is ParseMode.HTML:
             plain_cap, cap_entities = _tl.parse_html(caption)
         else:
             plain_cap, cap_entities = caption, []

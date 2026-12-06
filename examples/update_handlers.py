@@ -39,60 +39,57 @@ async def on_edit(client, msg):
 
 @app.on_message_deleted()
 async def on_delete(client, event):
-    # event: MessageDeletion
-    print(f"deleted: {event.message_ids} (channel={event.channel_id})")
+    print(f"deleted {event.message_ids} in {event.chat_id}")
 
 
 @app.on_callback_query(filters.data_regex(r"^action:"))
 async def on_button(client, q):
-    await q.answer(f"You pressed: {q.data}", alert=False)
+    await q.answer(f"You pressed: {q.data.decode()}")
 
 
 @app.on_inline_query(filters.inline(r"\w+"))
 async def on_inline(client, q):
-    print(f"inline from {q.user_id}: {q.query!r}")
+    print(f"inline from {q.sender_id}: {q.query!r} ({q.chat_type})")
 
 
 @app.on_user_status(filters.online)
 async def went_online(client, s):
-    print(f"user {s.user_id} came online (expires={s.expires})")
+    print(f"user {s.user_id} came online")
 
 
 @app.on_user_status(filters.offline)
 async def went_offline(client, s):
-    print(f"user {s.user_id} went offline (last seen={s.was_online})")
+    print(f"user {s.user_id} is {s.status.value}, last seen {s.until}")
 
 
 @app.on_chat_action(filters.typing)
 async def on_typing(client, a):
-    print(f"user {a.user_id} is typing in {a.peer_id}")
+    print(f"user {a.user_id} is typing in {a.chat_id}")
 
 
 @app.on_participant_update()
 async def on_member(client, p):
-    verb = "joined" if not p.is_channel else "channel update"
-    print(f"chat {p.chat_id}: user {p.user_id} - {verb}")
+    print(f"chat {p.chat_id}: user {p.user_id} {p.action.value}")
 
 
-@app.on_message_reaction(filters.reaction("👍", "❤"))
+@app.on_message_reaction(filters.reaction("\U0001f44d", "\u2764"))
 async def on_reaction(client, r):
-    print(f"msg {r.msg_id} got reactions: {r.new_reactions}")
+    print(f"msg {r.message_id} got reactions: {r.new_reactions}")
 
 
 @app.on_poll_vote()
 async def on_vote(client, v):
-    print(f"poll {v.poll_id}: vote from {v.peer_id} at positions {v.positions}")
+    print(f"poll {v.poll_id}: vote from {v.user_id}, options {v.options}")
 
 
 @app.on_bot_stopped()
 async def on_stop(client, b):
-    action = "stopped" if b.stopped else "restarted"
-    print(f"user {b.user_id} {action} the bot")
+    print(f"user {b.user_id} {'stopped' if b.stopped else 'restarted'} the bot")
 
 
-@app.on_raw_update(filters.update_type("ReadHistoryInbox"))
+@app.on_raw_update(filters.update_type("updateReadHistoryInbox"))
 async def on_read(client, r):
-    print(f"raw: {r.type_name} (cid=0x{r.constructor_id:08x})")
+    print(f"raw: {r.type}")
 
 
 if __name__ == "__main__":
