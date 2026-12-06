@@ -25,4 +25,13 @@ from .message import (
     startswith, text, text_contains, user, via_bot,
 )
 
-__all__ = [n for n in dir() if not n.startswith("_") and n not in ("base", "events", "message")]
+__all__ = [
+    "AND", "Filter", "NOT", "OR", "action", "album", "all_updates", "and_", "bot",
+    "channel", "chat", "command", "constructor", "create", "data", "data_regex",
+    "data_startswith", "document", "endswith", "forwarded", "group", "incoming",
+    "inline", "max_length", "media", "mentioned", "min_length", "no_bot", "not_",
+    "offline", "online", "or_", "outgoing", "participant_status", "passes", "photo",
+    "pinned", "private", "reaction", "regex", "reply", "scheduled", "startswith",
+    "status", "text", "text_contains", "typing", "update_type", "user", "via_bot",
+    "vote_position", "wrap",
+]
