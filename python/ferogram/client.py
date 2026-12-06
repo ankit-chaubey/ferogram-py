@@ -35,6 +35,7 @@ from .types import (
     Message,
 )
 from .errors import RpcError
+from .filters import passes as _passes
 from .updates import wrap_update
 from .methods import (
     AuthMethods,
@@ -395,7 +396,7 @@ class Client(AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethod
             self._handler_groups_sorted[event_type] = groups
         for g in groups:
             for func, fltrs in self._handlers[event_type][g]:
-                if not all(f(update) for f in fltrs):
+                if not await _passes(fltrs, update):
                     continue
                 try:
                     result = func(self, update)
