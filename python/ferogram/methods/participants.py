@@ -17,13 +17,23 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from .._internal import _srp_answer
+from ..types import ChatMember, Peer
 
 
 class ParticipantMethods:
     """Members, admins, bans, rights and join requests."""
 
-    async def get_chat_administrators(self, peer: str) -> list[dict]:
+    def _members(self, result: Any) -> list[ChatMember]:
+        if not isinstance(result, dict):
+            return []
+        self._populate_cache(result)
+        users = {u.get("id"): u for u in result.get("users") or [] if isinstance(u, dict)}
+        return [ChatMember.from_tl(p, users) for p in result.get("participants") or [] if isinstance(p, dict)]
+
+    async def get_chat_administrators(self, peer: Peer) -> list[ChatMember]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "channels.getParticipants",
@@ -33,12 +43,12 @@ class ParticipantMethods:
             "limit": 200,
             "hash": 0,
         })
-        return result.get("participants", []) if isinstance(result, dict) else []
+        return self._members(result)
 
-    async def get_participants(self, peer: str, limit: int = 200) -> list[dict]:
+    async def get_participants(self, peer: Peer, limit: int = 200) -> list[ChatMember]:
         return await self.get_participants_filtered(peer, "recent", limit)
 
-    async def get_participants_filtered(self, peer: str, filter: str = "recent", limit: int = 200) -> list[dict]:
+    async def get_participants_filtered(self, peer: Peer, filter: str = "recent", limit: int = 200) -> list[ChatMember]:
         input_peer = await self._resolve_peer(peer)
         filter_map = {
             "recent": "channelParticipantsRecent",
@@ -52,7 +62,7 @@ class ParticipantMethods:
         tl_filter = {"_": filter_map[filter]}
         if filter in ("kicked", "contacts"):
             tl_filter["q"] = ""
-        out: list[dict] = []
+        out: list[ChatMember] = []
         while len(out) < limit:
             batch = min(200, limit - len(out))
             result = await self._rpc({
@@ -63,13 +73,13 @@ class ParticipantMethods:
                 "limit": batch,
                 "hash": 0,
             })
-            page = result.get("participants", []) if isinstance(result, dict) else []
+            page = self._members(result)
             out.extend(page)
             if len(page) < batch:
                 break
         return out
 
-    async def kick_participant(self, peer: str, user: str) -> None:
+    async def kick_participant(self, peer: Peer, user: str) -> None:
         channel = await self._resolve_peer(peer)
         user_peer = await self._resolve_peer(user)
         # Kick = temporary ban then immediate unban so the user can rejoin.
@@ -90,7 +100,7 @@ class ParticipantMethods:
             "banned_rights": {"_": "chatBannedRights", "until_date": 0},
         })
 
-    async def ban_participant(self, peer: str, user: str) -> None:
+    async def ban_participant(self, peer: Peer, user: str) -> None:
         channel = await self._resolve_peer(peer)
         user_peer = await self._resolve_peer(user)
         await self._rpc({
@@ -104,7 +114,7 @@ class ParticipantMethods:
             },
         })
 
-    async def ban_participant_until(self, peer: str, user: str, until_date: int) -> None:
+    async def ban_participant_until(self, peer: Peer, user: str, until_date: int) -> None:
         channel = await self._resolve_peer(peer)
         user_peer = await self._resolve_peer(user)
         await self._rpc({
@@ -123,7 +133,7 @@ class ParticipantMethods:
         "ban_users", "invite_users", "pin_messages", "manage_call", "manage_topics",
     )
 
-    async def promote_participant(self, peer: str, user: str, rights: list[str] | None = None, *, title: str = "") -> None:
+    async def promote_participant(self, peer: Peer, user: str, rights: list[str] | None = None, *, title: str = "") -> None:
         """Promote a user to admin.
 
         `rights` is now exact, not additive: pass e.g. `["delete_messages"]`
@@ -146,7 +156,7 @@ class ParticipantMethods:
             "rank": title,
         })
 
-    async def demote_participant(self, peer: str, user: str) -> None:
+    async def demote_participant(self, peer: Peer, user: str) -> None:
         channel = await self._resolve_peer(peer)
         user_peer = await self._resolve_peer(user)
         await self._rpc({
@@ -157,7 +167,7 @@ class ParticipantMethods:
             "rank": "",
         })
 
-    async def invite_users(self, peer: str, user_ids: list[int]) -> None:
+    async def invite_users(self, peer: Peer, user_ids: list[int]) -> None:
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if "Channel" in t:
@@ -168,13 +178,13 @@ class ParticipantMethods:
             for uid in user_ids:
                 await self._rpc({"_": "messages.addChatUser", "chat_id": input_peer.get("chat_id", 0), "user_id": uid, "fwd_limit": 0})
 
-    async def edit_chat_default_banned_rights(self, peer: str, restrictions: dict[str, bool]) -> None:
+    async def edit_chat_default_banned_rights(self, peer: Peer, restrictions: dict[str, bool]) -> None:
         input_peer = await self._resolve_peer(peer)
         banned_rights = {"_": "chatBannedRights", "until_date": 0}
         banned_rights.update({k: not v for k, v in restrictions.items()})
         await self._rpc({"_": "messages.editChatDefaultBannedRights", "peer": input_peer, "banned_rights": banned_rights})
 
-    async def transfer_chat_ownership(self, peer: str, new_owner_id: int,
+    async def transfer_chat_ownership(self, peer: Peer, new_owner_id: int,
                                       password: str | None = None) -> None:
         """Hand the chat over to another user. Telegram requires the account's 2FA password."""
         input_peer = await self._resolve_peer(peer)
@@ -190,13 +200,13 @@ class ParticipantMethods:
             "password": srp,
         })
 
-    async def get_admins_with_invites(self, peer: str) -> list[tuple[int, int]]:
+    async def get_admins_with_invites(self, peer: Peer) -> list[tuple[int, int]]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getAdminsWithInvites", "peer": input_peer})
         admins = result.get("admins", []) if isinstance(result, dict) else []
         return [(a.get("admin_id", 0), a.get("invites_count", 0)) for a in admins]
 
-    async def join_request(self, peer: str, user_id: int, approve: bool) -> None:
+    async def join_request(self, peer: Peer, user_id: int, approve: bool) -> None:
         input_peer = await self._resolve_peer(peer)
         ah = self._peer_cache.get_user(user_id) or 0
         user = {"_": "inputUser", "user_id": user_id, "access_hash": ah}
@@ -205,7 +215,7 @@ class ParticipantMethods:
         else:
             await self._rpc({"_": "messages.hideChatJoinRequest", "peer": input_peer, "user_id": user, "approved": False})
 
-    async def all_join_requests(self, peer: str, approve: bool, link: str | None = None) -> None:
+    async def all_join_requests(self, peer: Peer, approve: bool, link: str | None = None) -> None:
         input_peer = await self._resolve_peer(peer)
         req: dict = {"_": "messages.hideAllChatJoinRequests", "peer": input_peer, "approved": approve}
         if link:

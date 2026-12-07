@@ -12,8 +12,7 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-
-# Admin tools example: admins list, online count, archive, pin/unpin.
+# Admin tools: list admins, count who is online, unpin everything.
 
 from ferogram import Client, filters
 
@@ -21,21 +20,23 @@ app = Client("bot", bot_token="123:TOKEN")
 
 
 @app.on_message(filters.command("admins"))
-async def list_admins(client, message):
-    admins = await client.get_chat_administrators(str(message.chat_id))
-    lines = [f"{a.full_name} - {a.status}" + (f" ({a.admin_rank})" if a.admin_rank else "") for a in admins]
+async def admins(client, message):
+    lines = []
+    for admin in await client.get_chat_administrators(message.chat_id):
+        name = admin.user.full_name if admin.user else admin.user_id
+        lines.append(f"{name} - {admin.status}" + (f" ({admin.rank})" if admin.rank else ""))
     await message.reply("\n".join(lines) or "No admins found.")
 
 
 @app.on_message(filters.command("online"))
-async def online_count(client, message):
-    n = await client.get_online_count(str(message.chat_id))
-    await message.reply(f"{n} members online right now.")
+async def online(client, message):
+    count = await client.get_online_count(message.chat_id)
+    await message.reply(f"{count} members online right now.")
 
 
 @app.on_message(filters.command("unpin_all"))
 async def unpin_all(client, message):
-    await client.unpin_all_messages(str(message.chat_id))
+    await client.unpin_all_messages(message.chat_id)
     await message.reply("All messages unpinned.")
 
 

@@ -12,18 +12,16 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-# Simple userbot that echoes messages in private chats.
+# Userbot: echo text messages received in private chats.
 
 from ferogram import Client, filters
 
-app = Client("userbot", api_id=12345, api_hash="0123456789abcdef0123456789abcdef")
-# replace api_id / api_hash with your own values from https://my.telegram.org
+app = Client("me")
 
 
-@app.on_message(filters.private, filters.incoming)
-async def on_private(client, message):
-    if message.text:
-        await message.reply(f"you said: {message.text}")
+@app.on_message(filters.private, filters.incoming, filters.text)
+async def echo(client, message):
+    await message.reply(f"you said: {message.text}")
 
 
 app.run()

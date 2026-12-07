@@ -12,26 +12,29 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-# Bot with /start and /help commands.
+# Commands, an inline button and its callback.
 
-from ferogram import Client, filters
+from ferogram import Client, InlineButton, InlineKeyboard, filters
 
 app = Client("bot", bot_token="123:TOKEN")
 
+keyboard = InlineKeyboard()
+keyboard.add_row([InlineButton.callback("Press me", "pressed")])
+
 
 @app.on_message(filters.command("start"))
-async def on_start(client, message):
-    await message.reply("Hello! I am running on ferogram.")
+async def start(client, message):
+    await message.reply("Hello! I run on ferogram.", reply_markup=keyboard)
 
 
 @app.on_message(filters.command("help"))
-async def on_help(client, message):
+async def show_help(client, message):
     await message.reply("Commands: /start /help")
 
 
-@app.on_callback_query(filters.data("btn_ok"))
-async def on_ok(client, query):
-    await query.answer(text="OK clicked!")
+@app.on_callback_query(filters.data("pressed"))
+async def pressed(client, query):
+    await query.answer("Pressed!")
 
 
 app.run()

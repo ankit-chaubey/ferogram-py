@@ -35,7 +35,7 @@ class Message:
     sender_id: int | None
     date: int
     edit_date: int | None
-    reply_to_msg_id: int | None
+    reply_to_message_id: int | None
     forward_from_id: int | None
     media: Media | None
     entities: list[MessageEntity]
@@ -62,7 +62,7 @@ class Message:
             sender_id=_peer_to_id(from_id) if from_id else None,
             date=get("date") or 0,
             edit_date=get("edit_date"),
-            reply_to_msg_id=reply_to.get("reply_to_msg_id") if isinstance(reply_to, dict) else None,
+            reply_to_message_id=reply_to.get("reply_to_msg_id") if isinstance(reply_to, dict) else None,
             forward_from_id=_peer_to_id(fwd.get("from_id")) if isinstance(fwd, dict) else None,
             media=parse_media(get("media")),
             entities=[MessageEntity.from_tl(e) for e in get("entities") or [] if isinstance(e, dict)],
@@ -95,6 +95,11 @@ class Message:
     def from_user(self) -> User | None:
         found = self._cached("user", self.sender_id) if self.sender_id and self.sender_id > 0 else None
         return User.from_tl(found) if found else None
+
+    @property
+    def args(self) -> str:
+        parts = self.text.split(maxsplit=1)
+        return parts[1].strip() if len(parts) > 1 else ""
 
     @property
     def caption(self) -> str | None:
@@ -191,14 +196,9 @@ class Message:
 
     async def get_reply_message(self) -> "Message | None":
         client = self._require_client()
-        if self.reply_to_msg_id is None:
+        if self.reply_to_message_id is None:
             return None
-        raw = await client.get_message(self.chat_id, self.reply_to_msg_id)
-        if raw is None:
-            return None
-        msg = Message.from_tl(raw)
-        msg._client = client
-        return msg
+        return await client.get_message(self.chat_id, self.reply_to_message_id)
 
     async def reply_photo(self, path: str, caption: str = "", *,
                           parse_mode: ParseMode | str | None = None) -> "Message":

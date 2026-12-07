@@ -21,15 +21,15 @@ from ..types import (
     Peer,
     PrivacyKey,
     PrivacyRule,
-    User,
 )
 from ..types import User as _User
+from ..types import UserFull as _UserFull
 
 
 class UserMethods:
     """Users, contacts, profile, privacy, notifications and peer resolution."""
 
-    async def get_me(self) -> dict:
+    async def get_me(self) -> _User:
         result = await self._rpc({"_": "users.getUsers", "id": [{"_": "inputUserSelf"}]})
         users = result if isinstance(result, list) else []
         me = users[0] if users else {}
@@ -40,28 +40,32 @@ class UserMethods:
                     username = u.get("username")
                     break
         self._me_username = username.lower() if username else None
-        return me
+        return _User.from_tl(me)
 
-    async def get_users_by_id(self, user_ids: list[int]) -> list[dict | None]:
+    async def get_users_by_id(self, user_ids: list[int]) -> list[_User | None]:
         ids = [{"_": "inputUser", "user_id": uid, "access_hash": self._peer_cache.get_user(uid) or 0}
                for uid in user_ids]
         result = await self._rpc({"_": "users.getUsers", "id": ids})
-        return result if isinstance(result, list) else []
+        return [
+            _User.from_tl(u) if isinstance(u, dict) and u.get("_") != "userEmpty" else None
+            for u in (result if isinstance(result, list) else [])
+        ]
 
-    async def get_user_full(self, user_id: int) -> dict:
+    async def get_user_full(self, user_id: int) -> _UserFull:
         peer = await self._resolve_peer(user_id)
-        return await self._rpc({"_": "users.getFullUser", "id": peer})
+        result = await self._rpc({"_": "users.getFullUser", "id": peer})
+        if isinstance(result, dict):
+            self._populate_cache(result)
+        return _UserFull.from_tl(result if isinstance(result, dict) else {})
 
-    async def get_user(self, user_id: int) -> "User | None":
-        peers = await self.get_users_by_id([user_id])
-        raw = peers[0] if peers else None
-        if not raw:
-            return None
-        return _User.from_tl(raw)
+    async def get_user(self, user_id: int) -> _User | None:
+        found = await self.get_users_by_id([user_id])
+        return found[0] if found else None
 
-    async def get_contacts(self) -> list[dict]:
+    async def get_contacts(self) -> list[_User]:
         result = await self._rpc({"_": "contacts.getContacts", "hash": 0})
-        return result.get("users", []) if isinstance(result, dict) else []
+        users = result.get("users", []) if isinstance(result, dict) else []
+        return [_User.from_tl(u) for u in users if isinstance(u, dict)]
 
     async def delete_profile_photos(self) -> None:
         result = await self._rpc({"_": "photos.getUserPhotos", "user_id": {"_": "inputUserSelf"}, "offset": 0, "max_id": 0, "limit": 100})
@@ -70,17 +74,17 @@ class UserMethods:
             ids = [{"_": "inputPhoto", "id": p.get("id", 0), "access_hash": p.get("access_hash", 0), "file_reference": p.get("file_reference", b"")} for p in photos]
             await self._rpc({"_": "photos.deletePhotos", "id": ids})
 
-    async def get_profile_photos(self, peer: str, limit: int = 100) -> list[tuple[int, int, int]]:
+    async def get_profile_photos(self, peer: Peer, limit: int = 100) -> list[tuple[int, int, int]]:
         user_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "photos.getUserPhotos", "user_id": user_peer, "offset": 0, "max_id": 0, "limit": limit})
         photos = result.get("photos", []) if isinstance(result, dict) else []
         return [(p.get("id", 0), p.get("access_hash", 0), p.get("dc_id", 0)) for p in photos]
 
-    async def block_user(self, peer: str) -> None:
+    async def block_user(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "contacts.block", "id": input_peer})
 
-    async def unblock_user(self, peer: str) -> None:
+    async def unblock_user(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "contacts.unblock", "id": input_peer})
 
@@ -122,7 +126,7 @@ class UserMethods:
             out.append(u.get("username") or str(u.get("id", "")))
         return out
 
-    async def resolve_peer(self, peer: str) -> int:
+    async def resolve_peer(self, peer: Peer) -> int:
         result = await self._resolve_peer(peer)
         return result.get("user_id") or result.get("channel_id") or result.get("chat_id") or 0
 
@@ -186,7 +190,7 @@ class UserMethods:
         tl_rule = rule_map.get(str(rule), str(rule))
         await self._rpc({"_": "account.setPrivacy", "key": {"_": tl_key}, "rules": [{"_": tl_rule}]})
 
-    async def mute_chat(self, peer: str, mute_until: int) -> None:
+    async def mute_chat(self, peer: Peer, mute_until: int) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "account.updateNotifySettings",
@@ -194,14 +198,14 @@ class UserMethods:
             "settings": {"_": "inputPeerNotifySettings", "mute_until": mute_until},
         })
 
-    async def unmute_chat(self, peer: str) -> None:
+    async def unmute_chat(self, peer: Peer) -> None:
         await self.mute_chat(peer, 0)
 
-    async def get_notify_settings(self, peer: str) -> dict:
+    async def get_notify_settings(self, peer: Peer) -> dict:
         input_peer = await self._resolve_peer(peer)
         return await self._rpc({"_": "account.getNotifySettings", "peer": {"_": "inputNotifyPeer", "peer": input_peer}})
 
-    async def update_notify_settings(self, peer: str, mute_until: int | None = None,
+    async def update_notify_settings(self, peer: Peer, mute_until: int | None = None,
                                       silent: bool | None = None, show_previews: bool | None = None) -> None:
         input_peer = await self._resolve_peer(peer)
         settings: dict = {"_": "inputPeerNotifySettings"}

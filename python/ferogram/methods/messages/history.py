@@ -16,27 +16,26 @@
 
 from __future__ import annotations
 
-
-from ...types._util import _peer_to_id
+from ...types import Message, Peer
 
 
 class MessageHistoryMethods:
-    async def get_messages_by_id(self, peer: str, message_ids: list[int]) -> list[dict]:
+    async def get_messages_by_id(self, peer: Peer, message_ids: list[int]) -> list[Message]:
         input_peer = await self._resolve_peer(peer)
-        result = await self._rpc({
-            "_": "channels.getMessages",
-            "channel": input_peer,
-            "id": [{"_": "inputMessageID", "id": mid} for mid in message_ids],
-        })
-        return result.get("messages", []) if isinstance(result, dict) else []
+        ids = [{"_": "inputMessageID", "id": mid} for mid in message_ids]
+        if input_peer.get("_") == "inputPeerChannel":
+            req = {"_": "channels.getMessages", "channel": input_peer, "id": ids}
+        else:
+            req = {"_": "messages.getMessages", "id": ids}
+        return self._wrap_messages(await self._rpc(req))
 
-    async def get_message(self, peer: str, msg_id: int) -> dict | None:
-        msgs = await self.get_messages_by_id(peer, [msg_id])
-        return msgs[0] if msgs else None
+    async def get_message(self, peer: Peer, msg_id: int) -> Message | None:
+        found = await self.get_messages_by_id(peer, [msg_id])
+        return found[0] if found else None
 
-    async def get_message_history(self, peer: str, limit: int = 100, offset_id: int = 0) -> list[dict]:
+    async def get_message_history(self, peer: Peer, limit: int = 100, offset_id: int = 0) -> list[Message]:
         input_peer = await self._resolve_peer(peer)
-        out: list[dict] = []
+        out: list[Message] = []
         cur = offset_id
         while len(out) < limit:
             batch = min(100, limit - len(out))
@@ -51,16 +50,16 @@ class MessageHistoryMethods:
                 "min_id": 0,
                 "hash": 0,
             })
-            page = result.get("messages", []) if isinstance(result, dict) else []
+            page = self._wrap_messages(result)
             out.extend(page)
-            cur = page[-1].get("id", 0) if page else 0
+            cur = page[-1].id if page else 0
             if len(page) < batch or not cur:
                 break
         return out
 
-    async def search_messages(self, peer: str, query: str, limit: int = 100) -> list[dict]:
+    async def search_messages(self, peer: Peer, query: str, limit: int = 100) -> list[Message]:
         input_peer = await self._resolve_peer(peer)
-        out: list[dict] = []
+        out: list[Message] = []
         cur = 0
         while len(out) < limit:
             batch = min(100, limit - len(out))
@@ -78,15 +77,15 @@ class MessageHistoryMethods:
                 "min_id": 0,
                 "hash": 0,
             })
-            page = result.get("messages", []) if isinstance(result, dict) else []
+            page = self._wrap_messages(result)
             out.extend(page)
-            cur = page[-1].get("id", 0) if page else 0
+            cur = page[-1].id if page else 0
             if len(page) < batch or not cur:
                 break
         return out
 
-    async def search_global(self, query: str, limit: int = 100) -> list[dict]:
-        out: list[dict] = []
+    async def search_global(self, query: str, limit: int = 100) -> list[Message]:
+        out: list[Message] = []
         rate = 0
         offset_peer: dict = {"_": "inputPeerEmpty"}
         offset_id = 0
@@ -103,15 +102,15 @@ class MessageHistoryMethods:
                 "offset_id": offset_id,
                 "limit": batch,
             })
-            page = result.get("messages", []) if isinstance(result, dict) else []
+            page = self._wrap_messages(result)
             out.extend(page)
             if len(page) < batch:
                 break
             last = page[-1]
             next_rate = result.get("next_rate")
-            rate = next_rate if next_rate is not None else last.get("date", 0)
-            offset_id = last.get("id", 0)
-            pid = _peer_to_id(last.get("peer_id"))
+            rate = next_rate if next_rate is not None else last.date
+            offset_id = last.id
+            pid = last.chat_id
             if not pid:
                 break
             try:
@@ -120,7 +119,7 @@ class MessageHistoryMethods:
                 break
         return out
 
-    async def get_pinned_message(self, peer: str) -> dict | None:
+    async def get_pinned_message(self, peer: Peer) -> Message | None:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.search",
@@ -130,15 +129,15 @@ class MessageHistoryMethods:
             "min_date": 0, "max_date": 0, "offset_id": 0, "add_offset": 0,
             "limit": 1, "max_id": 0, "min_id": 0, "hash": 0,
         })
-        msgs = result.get("messages", []) if isinstance(result, dict) else []
+        msgs = self._wrap_messages(result)
         return msgs[0] if msgs else None
 
-    async def get_scheduled_messages(self, peer: str) -> list[dict]:
+    async def get_scheduled_messages(self, peer: Peer) -> list[Message]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getScheduledHistory", "peer": input_peer, "hash": 0})
-        return result.get("messages", []) if isinstance(result, dict) else []
+        return self._wrap_messages(result)
 
-    async def translate_messages(self, peer: str, msg_ids: list[int], to_lang: str) -> list[str]:
+    async def translate_messages(self, peer: Peer, msg_ids: list[int], to_lang: str) -> list[str]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.translateText",
@@ -148,20 +147,16 @@ class MessageHistoryMethods:
         })
         return [r.get("text", "") for r in (result.get("result") or [])]
 
-    async def get_reply_to_message(self, peer: str, msg_id: int) -> dict | None:
+    async def get_reply_to_message(self, peer: Peer, msg_id: int) -> Message | None:
         msg = await self.get_message(peer, msg_id)
-        if not msg:
+        if msg is None or msg.reply_to_message_id is None:
             return None
-        reply_to = msg.get("reply_to", {})
-        reply_id = reply_to.get("reply_to_msg_id") if isinstance(reply_to, dict) else None
-        if reply_id is None:
-            return None
-        return await self.get_message(peer, reply_id)
+        return await self.get_message(peer, msg.reply_to_message_id)
 
-    async def get_discussion_message(self, peer: str, msg_id: int) -> tuple[list[dict], int, int, int]:
+    async def get_discussion_message(self, peer: Peer, msg_id: int) -> tuple[list[Message], int, int, int]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getDiscussionMessage", "peer": input_peer, "msg_id": msg_id})
-        msgs = result.get("messages", [])
+        msgs = self._wrap_messages(result)
         return msgs, result.get("unread_count", 0), result.get("max_id", 0), result.get("read_inbox_max_id", 0)
 
     async def get_web_page_preview(self, text: str) -> str | None:
@@ -171,7 +166,7 @@ class MessageHistoryMethods:
             return page.get("url") if isinstance(page, dict) else None
         return None
 
-    async def iter_messages(self, peer: str, *, limit: int | None = None, offset_id: int = 0):
+    async def iter_messages(self, peer: Peer, *, limit: int | None = None, offset_id: int = 0):
         remaining = limit
         cur_offset = offset_id
         batch = 100
@@ -190,4 +185,4 @@ class MessageHistoryMethods:
                     return
             if len(msgs) < chunk_size:
                 return
-            cur_offset = msgs[-1].get("id", 0)
+            cur_offset = msgs[-1].id

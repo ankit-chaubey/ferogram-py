@@ -12,26 +12,21 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-# Raw API usage example
-# Use this for any method not covered by a high-level wrapper.
-# Peer strings are resolved automatically by the raw proxy.
+# Call any API method through the raw proxy. Peers are resolved for you
+# and the result is the raw TL data as a dict.
 
 import asyncio
+
 from ferogram import Client
 
-app = Client("ferogram")  # set API_ID / API_HASH env vars (this is a user session, no bot_token)
+app = Client("me")
 
 
 async def main():
-    await app.start()
-
-    result = await app.raw.messages.GetHistory(
-        peer="@durov",
-        limit=5,
-    )
-
-    for msg in result.get("messages", []):
-        print(msg.get("id"), msg.get("message", "")[:80])
+    async with app:
+        result = await app.raw.messages.GetHistory(peer="@durov", limit=5)
+        for msg in result.get("messages", []):
+            print(msg.get("id"), msg.get("message", "")[:80])
 
 
 asyncio.run(main())

@@ -15,9 +15,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 
 from ..types import ChatAction
+from ..types.enums import StrEnum
 from ..types._util import _bool, _int, _peer_to_id
 from .base import Update, channel_chat_id
 
@@ -38,7 +38,7 @@ _ACTIONS = {
 
 @dataclass
 class UserStatus(Update):
-    class Status(str, Enum):
+    class Status(StrEnum):
         ONLINE = "online"
         OFFLINE = "offline"
         RECENTLY = "recently"

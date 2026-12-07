@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-
 from ...types import Peer
 
 
@@ -30,7 +29,7 @@ class MessageStateMethods:
             "silent": not notify,
         })
 
-    async def unpin_message(self, peer: str, message_id: int) -> None:
+    async def unpin_message(self, peer: Peer, message_id: int) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.updatePinnedMessage",
@@ -39,25 +38,25 @@ class MessageStateMethods:
             "unpin": True,
         })
 
-    async def unpin_all_messages(self, peer: str) -> None:
+    async def unpin_all_messages(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.unpinAllMessages", "peer": input_peer})
 
-    async def mark_as_read(self, peer: str) -> None:
+    async def mark_as_read(self, peer: Peer) -> None:
         await self.mark_dialog_read(peer)
 
-    async def mark_dialog_read(self, peer: str) -> None:
+    async def mark_dialog_read(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         if input_peer.get("_") == "inputPeerChannel":
             await self._rpc({"_": "channels.readHistory", "channel": input_peer, "max_id": 0})
             return
         await self._rpc({"_": "messages.readHistory", "peer": input_peer, "max_id": 0})
 
-    async def clear_mentions(self, peer: str) -> None:
+    async def clear_mentions(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.readMentions", "peer": input_peer})
 
-    async def send_reaction(self, peer: str, message_id: int, emoji: str) -> None:
+    async def send_reaction(self, peer: Peer, message_id: int, emoji: str) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.sendReaction",
@@ -66,14 +65,14 @@ class MessageStateMethods:
             "reaction": [{"_": "reactionEmoji", "emoticon": emoji}],
         })
 
-    async def read_reactions(self, peer: str) -> None:
+    async def read_reactions(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.readReactions", "peer": input_peer})
 
     async def clear_recent_reactions(self) -> None:
         await self._rpc({"_": "messages.clearRecentReactions"})
 
-    async def get_reaction_list(self, peer: str, msg_id: int, limit: int = 100) -> list[tuple[int, str]]:
+    async def get_reaction_list(self, peer: Peer, msg_id: int, limit: int = 100) -> list[tuple[int, str]]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getMessageReactionsList",
@@ -92,7 +91,7 @@ class MessageStateMethods:
             out.append((peer_id, emoji))
         return out
 
-    async def delete_reaction(self, peer: str, msg_id: int) -> None:
+    async def delete_reaction(self, peer: Peer, msg_id: int) -> None:
         """Remove your own reaction from a message.
 
         MTProto has no method to remove another user's reaction.
@@ -107,7 +106,7 @@ class MessageStateMethods:
             "reaction": [],
         })
 
-    async def iter_reaction_users(self, peer: str, msg_id: int, *, reaction: str | None = None):
+    async def iter_reaction_users(self, peer: Peer, msg_id: int, *, reaction: str | None = None):
         input_peer = await self._resolve_peer(peer)
         req: dict = {"_": "messages.getMessageReactionsList", "peer": input_peer, "id": msg_id, "limit": 100}
         if reaction:
@@ -122,7 +121,7 @@ class MessageStateMethods:
         docs = result if isinstance(result, list) else []
         return [d.get("id", 0) for d in docs if isinstance(d, dict)]
 
-    async def save_draft(self, peer: str, text: str) -> None:
+    async def save_draft(self, peer: Peer, text: str) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.saveDraft", "peer": input_peer, "message": text})
 

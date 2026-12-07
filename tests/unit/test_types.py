@@ -89,7 +89,7 @@ def test_message_from_tl():
     assert (m.id, m.text, m.date) == (5, "hello", 1700000000)
     assert m.sender_id == 77
     assert m.chat_id == 77
-    assert m.reply_to_msg_id == 4
+    assert m.reply_to_message_id == 4
     assert m.out and m.silent and not m.pinned and not m.mentioned
     assert m.forward_from_id is None
 
@@ -99,7 +99,7 @@ def test_message_from_tl_tolerates_sparse_input():
     assert m.text == ""
     assert m.chat_id == 0
     assert m.entities == []
-    assert m.reply_to_msg_id is None
+    assert m.reply_to_message_id is None
 
 
 def test_message_methods_need_a_bound_client():

@@ -52,8 +52,8 @@ class SendMediaMethods:
         resp = await self._rpc(req)
         return self._extract_sent_message(resp, text=plain_cap, peer_id=input_peer)
 
-    async def send_file(self, peer: str, path: str, caption: str = "", mime_type: str | None = None, *,
-                        parse_mode: ParseMode | str | None = None) -> dict:
+    async def send_file(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
+                        parse_mode: ParseMode | str | None = None) -> Message:
         return await self.send_document(peer, path, caption, mime_type, parse_mode=parse_mode)
 
     async def send_document(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
@@ -85,22 +85,22 @@ class SendMediaMethods:
         resp = await self._rpc(req)
         return self._extract_sent_message(resp, text=plain_cap, peer_id=input_peer)
 
-    async def send_audio(self, peer: str, path: str, caption: str = "") -> dict:
+    async def send_audio(self, peer: Peer, path: str, caption: str = "") -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         return await self.send_document(peer, path, caption, _AUDIO_MIME)
 
-    async def send_video(self, peer: str, path: str, caption: str = "") -> dict:
+    async def send_video(self, peer: Peer, path: str, caption: str = "") -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         return await self.send_document(peer, path, caption, _VIDEO_MIME)
 
-    async def send_voice(self, peer: str, path: str, caption: str = "") -> dict:
+    async def send_voice(self, peer: Peer, path: str, caption: str = "") -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         return await self.send_document(peer, path, caption, _VOICE_MIME)
 
-    async def send_sticker(self, peer: str, path: str) -> dict:
+    async def send_sticker(self, peer: Peer, path: str) -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         return await self.send_document(peer, path, "", _STICKER_MIME)

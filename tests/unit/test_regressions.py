@@ -475,7 +475,7 @@ def test_history_and_participants_paginate_past_server_caps():
     c._resolve_peer = resolve
     c._rpc = PagedRpc(1000, "messages")
     msgs = run(c.get_message_history("x", limit=250))
-    assert len(msgs) == 250 and len({m["id"] for m in msgs}) == 250
+    assert len(msgs) == 250 and len({m.id for m in msgs}) == 250
     assert [r["limit"] for r in c._rpc.requests] == [100, 100, 50]
     c._rpc = PagedRpc(450, "participants")
     members = run(c.get_participants("x", limit=1000))

@@ -15,9 +15,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 
 from ..types import ChatMember
+from ..types.enums import StrEnum
 from ..types._util import _bool, _int, _peer_to_id
 from .base import Update, channel_chat_id
 
@@ -28,7 +28,7 @@ def _member(d: object) -> ChatMember | None:
 
 @dataclass
 class ParticipantUpdate(Update):
-    class Action(str, Enum):
+    class Action(StrEnum):
         JOINED = "joined"
         LEFT = "left"
         PROMOTED = "promoted"

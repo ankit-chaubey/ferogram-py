@@ -20,12 +20,13 @@ from __future__ import annotations
 from .._internal import (
     _extract_invite_hash,
 )
+from ..types import Peer
 
 
 class InviteMethods:
     """Invite links."""
 
-    async def invite_links(self, peer: str, *, primary_only: bool = False, revoked: bool = False, limit: int = 100):
+    async def invite_links(self, peer: Peer, *, primary_only: bool = False, revoked: bool = False, limit: int = 100):
         input_peer = await self._resolve_peer(peer)
         if primary_only:
             return await self._rpc({"_": "messages.exportChatInvite", "peer": input_peer})
@@ -33,18 +34,18 @@ class InviteMethods:
         return await self._rpc({
             "_": "messages.getExportedChatInvites",
             "peer": input_peer,
-            "admin_id": {"_": "inputUser", "user_id": me.get("id", 0), "access_hash": self._peer_cache.get_user(me.get("id", 0)) or 0},
+            "admin_id": {"_": "inputUser", "user_id": me.id, "access_hash": self._peer_cache.get_user(me.id) or 0},
             "revoked": revoked,
             "limit": limit,
         })
 
-    async def iter_invite_links(self, peer: str, *, revoked: bool = False):
+    async def iter_invite_links(self, peer: Peer, *, revoked: bool = False):
         result = await self.invite_links(peer, revoked=revoked, limit=100)
         invites = result.get("invites", []) if isinstance(result, dict) else []
         for link in invites:
             yield link
 
-    async def iter_invite_link_members(self, peer: str, link: str, *, requested: bool = False):
+    async def iter_invite_link_members(self, peer: Peer, link: str, *, requested: bool = False):
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getChatInviteImporters",
@@ -59,7 +60,7 @@ class InviteMethods:
         for m in importers:
             yield m
 
-    async def edit_invite_link(self, peer: str, link: str, *, expire_date: int | None = None,
+    async def edit_invite_link(self, peer: Peer, link: str, *, expire_date: int | None = None,
                                 usage_limit: int | None = None, request_needed: bool | None = None,
                                 title: str | None = None):
         input_peer = await self._resolve_peer(peer)
@@ -74,22 +75,22 @@ class InviteMethods:
             req["title"] = title
         return await self._rpc(req)
 
-    async def revoke_invite_link(self, peer: str, link: str):
+    async def revoke_invite_link(self, peer: Peer, link: str):
         input_peer = await self._resolve_peer(peer)
         return await self._rpc({"_": "messages.editExportedChatInvite", "peer": input_peer, "link": link, "revoked": True})
 
-    async def delete_invite_link(self, peer: str, link: str) -> None:
+    async def delete_invite_link(self, peer: Peer, link: str) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.deleteExportedChatInvite", "peer": input_peer, "link": link})
 
-    async def clear_revoked_invite_links(self, peer: str) -> None:
+    async def clear_revoked_invite_links(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         me = await self.get_me()
-        ah = self._peer_cache.get_user(me.get("id", 0)) or 0
+        ah = self._peer_cache.get_user(me.id) or 0
         await self._rpc({
             "_": "messages.deleteRevokedExportedChatInvites",
             "peer": input_peer,
-            "admin_id": {"_": "inputUser", "user_id": me.get("id", 0), "access_hash": ah},
+            "admin_id": {"_": "inputUser", "user_id": me.id, "access_hash": ah},
         })
 
     async def resolve_invite_link(self, link: str):

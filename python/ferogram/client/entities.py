@@ -55,6 +55,18 @@ class EntityMixin:
         msg._client = self
         return msg
 
+    def _wrap_messages(self, result: Any) -> list[Message]:
+        if not isinstance(result, dict):
+            return []
+        self._populate_cache(result)
+        out = []
+        for raw in result.get("messages") or []:
+            if isinstance(raw, dict) and raw.get("_") != "messageEmpty":
+                msg = Message.from_tl(raw)
+                msg._client = self
+                out.append(msg)
+        return out
+
     def _populate_cache(self, obj: Any) -> None:
         if not isinstance(obj, dict):
             return

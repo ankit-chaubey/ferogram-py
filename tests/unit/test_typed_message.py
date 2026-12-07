@@ -131,3 +131,13 @@ def test_client_cache_feeds_message_chat():
     assert m.from_user.first_name == "Ada"
     c._populate_cache({"users": [{"_": "user", "id": 5, "min": True}]})
     assert m.from_user.first_name == "Ada"
+
+
+def test_args_is_the_text_after_the_command():
+    def args(text):
+        return Message.from_tl({"_": "message", "id": 1, "message": text}).args
+
+    assert args("/translate fr") == "fr"
+    assert args("/newtopic   Release notes  ") == "Release notes"
+    assert args("/start") == "" and args("") == ""
+    assert args("/cmd\nline two") == "line two"

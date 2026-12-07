@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from ..._internal import _as_input_channel
 from ..._wire import _rand_i64
+from ...types import Peer
 
 
 class PollMethods:
-    async def send_poll(self, peer: str, question: str, answers: list[str], *,
+    async def send_poll(self, peer: Peer, question: str, answers: list[str], *,
                         quiz: bool = False, correct_index: int | None = None,
                         multiple_choice: bool = False, public_voters: bool = False,
                         shuffle_answers: bool = False, hide_results_until_close: bool = False,
@@ -63,11 +64,11 @@ class PollMethods:
             "random_id": _rand_i64(),
         })
 
-    async def send_vote(self, peer: str, msg_id: int, options: list[bytes]) -> None:
+    async def send_vote(self, peer: Peer, msg_id: int, options: list[bytes]) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.sendVote", "peer": input_peer, "msg_id": msg_id, "options": options})
 
-    async def get_poll_votes(self, peer: str, msg_id: int, limit: int = 100) -> list[tuple[int, bytes]]:
+    async def get_poll_votes(self, peer: Peer, msg_id: int, limit: int = 100) -> list[tuple[int, bytes]]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getPollVotes",
@@ -78,16 +79,16 @@ class PollMethods:
         votes = result.get("votes", []) if isinstance(result, dict) else []
         return [(v.get("user_id", 0), v.get("option", b"")) for v in votes]
 
-    async def get_poll_results(self, peer: str, msg_id: int, poll_hash: int = 0) -> dict:
+    async def get_poll_results(self, peer: Peer, msg_id: int, poll_hash: int = 0) -> dict:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getPollResults", "peer": input_peer, "msg_id": msg_id,
                                   "poll_hash": poll_hash})
         return result if isinstance(result, dict) else {}
 
-    async def poll_results(self, peer: str, msg_id: int) -> dict:
+    async def poll_results(self, peer: Peer, msg_id: int) -> dict:
         return await self.get_poll_results(peer, msg_id)
 
-    async def get_poll_stats(self, peer: str, msg_id: int) -> str:
+    async def get_poll_stats(self, peer: Peer, msg_id: int) -> str:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "stats.getMessagePublicForwards",

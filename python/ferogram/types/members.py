@@ -16,11 +16,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ._util import _bool, _int, _str
+from ._util import _bool, _int, _peer_to_id, _str
+from .enums import StrEnum
+from .user import User
 
 
 @dataclass
 class ChatMember:
+    class Status(StrEnum):
+        CREATOR = "creator"
+        ADMIN = "admin"
+        BANNED = "banned"
+        MEMBER = "member"
+
     user_id: int
     rank: str
     is_admin: bool
@@ -28,13 +36,17 @@ class ChatMember:
     is_banned: bool
     banned_until: int | None
     joined_date: int | None
+    user: User | None = None
     raw: dict = field(default_factory=dict, repr=False)
 
     @classmethod
-    def from_tl(cls, d: dict) -> "ChatMember":
+    def from_tl(cls, d: dict, users: dict | None = None) -> "ChatMember":
         t = d.get("_", "")
+        uid = _int(d, "user_id") or _peer_to_id(d.get("peer")) or 0
+        found = (users or {}).get(uid)
         return cls(
-            user_id=_int(d, "user_id"),
+            user_id=uid,
+            user=User.from_tl(found) if found else None,
             rank=_str(d, "rank"),
             is_admin="Admin" in t or "Creator" in t,
             is_creator="Creator" in t,
@@ -44,8 +56,16 @@ class ChatMember:
             raw=d,
         )
 
+    @property
+    def status(self) -> "ChatMember.Status":
+        if self.is_creator:
+            return self.Status.CREATOR
+        if self.is_admin:
+            return self.Status.ADMIN
+        return self.Status.BANNED if self.is_banned else self.Status.MEMBER
+
     def __repr__(self) -> str:
-        return f"ChatMember(user_id={self.user_id}, admin={self.is_admin})"
+        return f"ChatMember(user_id={self.user_id}, status={self.status.value})"
 
 
 @dataclass

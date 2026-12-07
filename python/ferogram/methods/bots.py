@@ -20,7 +20,7 @@ from __future__ import annotations
 from .._inline import _inline_message_id_to_tl, _inline_tuple_to_tl
 from .._internal import _markup_to_dict
 from .._wire import _rand_i64
-from ..types import InlineArticle, InlineDocument, InlineMessageId, InlinePhoto
+from ..types import InlineArticle, InlineDocument, InlineMessageId, InlinePhoto, Peer
 from ..types.inline import _inline_result_to_tuple
 
 
@@ -126,7 +126,7 @@ class BotMethods:
         await self._rpc(req)
         return True
 
-    async def open_mini_app(self, peer: str, app_type: str = "main", app_value: str = "") -> dict:
+    async def open_mini_app(self, peer: Peer, app_type: str = "main", app_value: str = "") -> dict:
         input_peer = await self._resolve_peer(peer)
         return await self._rpc({
             "_": "messages.requestWebView",
@@ -135,7 +135,7 @@ class BotMethods:
             "platform": "android",
         })
 
-    async def get_game_high_scores(self, peer: str, msg_id: int, user_id: int) -> list[tuple[int, int, int]]:
+    async def get_game_high_scores(self, peer: Peer, msg_id: int, user_id: int) -> list[tuple[int, int, int]]:
         input_peer = await self._resolve_peer(peer)
         ah = self._peer_cache.get_user(user_id) or 0
         result = await self._rpc({
@@ -147,7 +147,7 @@ class BotMethods:
         scores = result.get("scores", []) if isinstance(result, dict) else []
         return [(s.get("pos", 0), s.get("user_id", 0), s.get("score", 0)) for s in scores]
 
-    async def send_invoice(self, peer: str, title: str, description: str, payload: str,
+    async def send_invoice(self, peer: Peer, title: str, description: str, payload: str,
                            currency: str, prices: list[tuple[str, int]],
                            photo_url: str | None = None, need_name: bool = False,
                            need_phone: bool = False, need_email: bool = False,

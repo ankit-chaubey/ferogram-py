@@ -17,7 +17,13 @@ from __future__ import annotations
 from enum import Enum
 
 
-class ChatAction(str, Enum):
+
+class StrEnum(str, Enum):
+    def __str__(self) -> str:
+        return str(self.value)
+
+
+class ChatAction(StrEnum):
     TYPING          = "typing"
     UPLOAD_PHOTO    = "upload_photo"
     RECORD_VIDEO    = "record_video"
@@ -31,7 +37,7 @@ class ChatAction(str, Enum):
     CANCEL          = "cancel"
 
 
-class PrivacyKey(str, Enum):
+class PrivacyKey(StrEnum):
     STATUS_TIMESTAMP = "status_timestamp"
     CHAT_INVITE      = "chat_invite"
     CALL             = "call"
@@ -43,14 +49,14 @@ class PrivacyKey(str, Enum):
     BIRTHDAY         = "birthday"
 
 
-class PrivacyRule(str, Enum):
+class PrivacyRule(StrEnum):
     ALLOW_ALL         = "allow_all"
     ALLOW_CONTACTS    = "allow_contacts"
     DISALLOW_ALL      = "disallow_all"
     DISALLOW_CONTACTS = "disallow_contacts"
 
 
-class ChatType(str, Enum):
+class ChatType(StrEnum):
     PRIVATE    = "private"
     GROUP      = "group"
     SUPERGROUP = "supergroup"
@@ -58,7 +64,7 @@ class ChatType(str, Enum):
     COMMUNITY  = "community"
 
 
-class ParseMode(str, Enum):
+class ParseMode(StrEnum):
     MARKDOWN = "markdown"
     HTML     = "html"
 

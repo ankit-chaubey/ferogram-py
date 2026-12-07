@@ -16,9 +16,11 @@
 
 from __future__ import annotations
 
+from ..types import Peer
+
 
 class ChatPhotoMethods:
-    async def edit_chat_photo(self, peer: str, path: str) -> None:
+    async def edit_chat_photo(self, peer: Peer, path: str) -> None:
         input_peer = await self._resolve_peer(peer)
         file_input = await self.upload_file(path)
         t = input_peer.get("_", "")
@@ -35,7 +37,7 @@ class ChatPhotoMethods:
                 "photo": {"_": "inputChatUploadedPhoto", "file": file_input},
             })
 
-    async def get_chat_photos(self, peer: str, limit: int = 100) -> list[tuple[int, int, int]]:
+    async def get_chat_photos(self, peer: Peer, limit: int = 100) -> list[tuple[int, int, int]]:
         """Photo/avatar history for a group or channel (get_profile_photos only works for users).
 
         The current photo comes from the chat's full info, so it's returned

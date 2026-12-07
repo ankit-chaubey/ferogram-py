@@ -12,50 +12,32 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
+# Group tools: forum topics, translation and polls.
 
-import os
 from ferogram import Client, filters
 
-app = Client(
-    "group_mgmt",
-    api_id=int(os.environ["API_ID"]),
-    api_hash=os.environ["API_HASH"],
-    bot_token=os.environ["BOT_TOKEN"],
-)
+app = Client("bot", bot_token="123:TOKEN")
 
 
 @app.on_message(filters.command("newtopic"))
-async def new_topic(client, msg):
-    parts = msg.text.split(maxsplit=1)
-    if len(parts) < 2:
-        await msg.reply("Usage: /newtopic <title>")
-        return
-    await client.create_forum_topic(str(msg.chat_id), parts[1])
-    await msg.reply(f"Topic created: {parts[1]}")
+async def new_topic(client, message):
+    if not message.args:
+        return await message.reply("Usage: /newtopic <title>")
+    await client.create_forum_topic(message.chat_id, message.args)
+    await message.reply(f"Topic created: {message.args}")
 
 
-@app.on_message(filters.command("translate"))
-async def translate(client, msg):
-    if not msg.reply_to_message_id:
-        await msg.reply("Reply to a message with /translate <lang>")
-        return
-    parts = msg.text.split(maxsplit=1)
-    lang = parts[1].strip() if len(parts) > 1 else "en"
+@app.on_message(filters.command("translate"), filters.reply)
+async def translate(client, message):
     texts = await client.translate_messages(
-        str(msg.chat_id), [msg.reply_to_message_id], lang
+        message.chat_id, [message.reply_to_message_id], message.args or "en",
     )
-    if texts:
-        await msg.reply(texts[0])
+    await message.reply(texts[0] if texts else "Could not translate.")
 
 
 @app.on_message(filters.command("poll"))
-async def send_poll(client, msg):
-    await client.send_poll(
-        str(msg.chat_id),
-        question="Best language?",
-        answers=["Python", "Rust", "Go", "Other"],
-    )
+async def poll(client, message):
+    await client.send_poll(message.chat_id, "Best language?", ["Python", "Rust", "Go", "Other"])
 
 
-if __name__ == "__main__":
-    app.run()
+app.run()

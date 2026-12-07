@@ -169,7 +169,7 @@ class MessageSendMethods:
             req["send_as"] = await self._resolve_peer(send_as)
         await self._rpc(req)
 
-    async def send_dice(self, peer: str, emoticon: str = "🎲") -> None:
+    async def send_dice(self, peer: Peer, emoticon: str = "🎲") -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.sendMedia",
@@ -179,7 +179,7 @@ class MessageSendMethods:
             "random_id": _rand_i64(),
         })
 
-    async def send_chat_action(self, peer: str, action: "ChatAction | str") -> None:
+    async def send_chat_action(self, peer: Peer, action: "ChatAction | str") -> None:
         input_peer = await self._resolve_peer(peer)
         action_str = str(action)
         action_map = {

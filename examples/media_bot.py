@@ -12,35 +12,35 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
+# Chat actions, dice, and reacting to forwarded or inline-bot messages.
 
-# Media bot: send typed files and react to forwarded messages.
+import asyncio
 
-from ferogram import Client, filters
+from ferogram import ChatAction, Client, filters
 
 app = Client("bot", bot_token="123:TOKEN")
 
 
 @app.on_message(filters.command("dice"))
-async def send_dice(client, message):
-    await client.send_dice(str(message.chat_id))
-
-
-@app.on_message(filters.forwarded)
-async def on_forward(client, message):
-    await message.reply("That message was forwarded!")
-
-
-@app.on_message(filters.via_bot)
-async def on_via_bot(client, message):
-    await message.react("👍")
+async def dice(client, message):
+    await client.send_dice(message.chat_id)
 
 
 @app.on_message(filters.command("typing"))
 async def show_typing(client, message):
-    await client.send_chat_action(str(message.chat_id), "typing")
-    import asyncio
+    await client.send_chat_action(message.chat_id, ChatAction.TYPING)
     await asyncio.sleep(2)
     await message.reply("Done typing.")
+
+
+@app.on_message(filters.forwarded)
+async def forwarded(client, message):
+    await message.reply("That message was forwarded!")
+
+
+@app.on_message(filters.via_bot)
+async def via_bot(client, message):
+    await message.react("👍")
 
 
 app.run()

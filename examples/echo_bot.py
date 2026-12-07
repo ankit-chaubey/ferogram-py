@@ -12,7 +12,7 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-# Echo bot - replies to every message with the same text.
+# Echo bot: replies to every incoming text message with the same text.
 
 from ferogram import Client, filters
 

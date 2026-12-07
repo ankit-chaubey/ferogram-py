@@ -30,6 +30,7 @@ from ...raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
 from ...transfer import (
     TransferHandle,
 )
+from ...types import Peer
 from ._progress import run_with_progress
 
 
@@ -256,7 +257,7 @@ class UploadMethods:
             "md5_checksum": md5.hexdigest() if md5 else "",  # type: ignore[union-attr]
         }
 
-    async def upload_media(self, peer: str, path: str) -> int | None:
+    async def upload_media(self, peer: Peer, path: str) -> int | None:
         result = await self.send_document(peer, path)
         msg = result.get("updates", [{}])[0] if isinstance(result.get("updates"), list) else {}
         return msg.get("id")

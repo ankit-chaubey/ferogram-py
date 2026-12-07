@@ -55,7 +55,7 @@ class DownloadMethods:
         msg = await self.get_message(peer, msg_id)
         if not msg:
             raise ValueError(f"Message {msg_id} not found")
-        media = msg.get("media", {})
+        media = msg.raw.get("media", {})
         return await self._download_media_object(media, path, handle=handle, quality=quality)
 
 

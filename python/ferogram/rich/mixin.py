@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from .._internal import _markup_to_dict
 from .._wire import _rand_i64
+from ..types import Peer
 from .helpers import (
     _build_rich_files,
     _rich_html,
@@ -21,7 +22,7 @@ class _RichMixin:
 
     async def send_rich_message(
         self,
-        peer: str,
+        peer: Peer,
         content: str,
         *,
         mode: str = "markdown",
@@ -84,7 +85,7 @@ class _RichMixin:
 
     async def edit_rich_message(
         self,
-        peer: str,
+        peer: Peer,
         message_id: int,
         content: str,
         *,
@@ -119,7 +120,7 @@ class _RichMixin:
 
     async def send_rich_message_draft(
         self,
-        peer: str,
+        peer: Peer,
         content: str,
         draft_id: int,
         *,
@@ -156,7 +157,7 @@ class _RichMixin:
         await self._rpc(req)
         return True
 
-    async def get_rich_message(self, peer: str, message_id: int) -> dict:
+    async def get_rich_message(self, peer: Peer, message_id: int) -> dict:
         """Fetch the parsed RichMessage block tree for a message (messages.getRichMessage)."""
         input_peer = await self._resolve_peer(peer)
         return await self._rpc({

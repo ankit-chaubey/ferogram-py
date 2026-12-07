@@ -12,16 +12,19 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
+# Send "hi" to your Saved Messages.
+
 import asyncio
+
 from ferogram import Client
 
-app = Client("ferogram")  # set API_ID / API_HASH env vars (this is a user session, no bot_token)
+app = Client("me")
 
 
 async def main():
-    await app.start()
-    msg = await app.send_message("me", "hi")
-    print(f"sent id={msg.id}")
+    async with app:
+        message = await app.send_message("me", "hi")
+        print(f"sent id={message.id}")
 
 
 asyncio.run(main())

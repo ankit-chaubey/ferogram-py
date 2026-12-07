@@ -12,13 +12,13 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-
-# Userbot example: profile updates, contacts, blocking, status.
+# Profile, contacts, online status.
 
 import asyncio
+
 from ferogram import Client
 
-app = Client("userbot")  # set API_ID / API_HASH env vars
+app = Client("me")
 
 
 async def main():
@@ -26,20 +26,16 @@ async def main():
         me = await app.get_me()
         print(f"Logged in as {me.full_name} (@{me.username})")
 
-        # set online
         await app.set_online()
 
-        # show contacts
         contacts = await app.get_contacts()
-        for c in contacts[:5]:
-            print(f"Contact: {c.full_name} {c.mention}")
+        for contact in contacts[:5]:
+            print(f"Contact: {contact.full_name}")
 
-        # fetch full profile of first contact
         if contacts:
             full = await app.get_user_full(contacts[0].id)
             print(f"Bio: {full.about or 'no bio'}")
 
-        # update our own profile
         await app.set_profile(about="Built with ferogram.")
 
 

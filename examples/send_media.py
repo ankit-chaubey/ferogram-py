@@ -12,32 +12,19 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
+# Send a photo and a document to your Saved Messages.
+
 import asyncio
-import os
+
 from ferogram import Client
 
-app = Client("fero", api_id=12345, api_hash="0123456789abcdef0123456789abcdef")
-# replace api_id / api_hash with your own values from https://my.telegram.org
-# (or unset them here and set API_ID / API_HASH env vars instead)
+app = Client("me")
 
 
 async def main():
-    await app.start()
-
-    photo_path = "photo.jpg"
-    doc_path = "report.pdf"
-
-    if os.path.isfile(photo_path):
-        msg = await app.send_photo("me", photo_path, caption="my photo")
-        print(f"photo sent, msg id={msg.id}")
-    else:
-        print(f"skipping photo: {photo_path!r} not found")
-
-    if os.path.isfile(doc_path):
-        msg = await app.send_document("me", doc_path, caption="report")
-        print(f"doc sent, msg id={msg.id}")
-    else:
-        print(f"skipping doc: {doc_path!r} not found")
+    async with app:
+        await app.send_photo("me", "photo.jpg", caption="my photo")
+        await app.send_document("me", "report.pdf", caption="report")
 
 
 asyncio.run(main())

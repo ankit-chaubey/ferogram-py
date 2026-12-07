@@ -88,12 +88,7 @@ class MessageReaction(Update):
 
     async def get_message(self) -> Message | None:
         client = self._require_client()
-        found = await client.get_message(self.chat_id, self.message_id)
-        if found is None:
-            return None
-        msg = Message.from_tl(found)
-        msg._client = client
-        return msg
+        return await client.get_message(self.chat_id, self.message_id)
 
 
 @dataclass

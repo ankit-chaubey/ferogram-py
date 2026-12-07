@@ -22,12 +22,12 @@ app = Client("bot", bot_token="123:TOKEN")
 @app.on_message(filters.incoming, filters.media)
 async def save(client, message):
     handle = TransferHandle()
-
-    def progress(done, total):
-        print(f"{done}/{total} bytes")
-
     try:
-        path = await message.download("downloads/file", on_progress=progress, handle=handle)
+        path = await message.download(
+            "downloads/file",
+            on_progress=lambda done, total: print(f"{done}/{total} bytes"),
+            handle=handle,
+        )
     except TransferCancelled:
         return await message.reply("Cancelled")
     await message.reply(f"Saved to {path}")

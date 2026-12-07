@@ -96,7 +96,7 @@ class ChatMethods(ChatPhotoMethods):
                 return {"_": "inputPeerChat", "chat_id": ch.get("id")}
         return None
 
-    async def join_chat(self, peer: str) -> dict | None:
+    async def join_chat(self, peer: Peer) -> dict | None:
         """Join a chat, channel, or community by username/link.
 
         Returns the joined chat's InputPeer on success, or None if Telegram
@@ -116,7 +116,7 @@ class ChatMethods(ChatPhotoMethods):
                 self._populate_cache(result.get("updates") or {})
             return channel
 
-    async def leave_chat(self, peer: str) -> None:
+    async def leave_chat(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if "Channel" in t:
@@ -125,7 +125,7 @@ class ChatMethods(ChatPhotoMethods):
             me = await self.get_me()  # noqa: F841
             await self._rpc({"_": "messages.deleteChatUser", "chat_id": input_peer.get("chat_id", 0), "user_id": {"_": "inputUserSelf"}})
 
-    async def get_online_count(self, peer: str) -> int:
+    async def get_online_count(self, peer: Peer) -> int:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getOnlines", "peer": input_peer})
         return result.get("onlines", 0) if isinstance(result, dict) else 0
@@ -144,14 +144,14 @@ class ChatMethods(ChatPhotoMethods):
         })
         return result
 
-    async def delete_channel(self, peer: str) -> None:
+    async def delete_channel(self, peer: Peer) -> None:
         channel = await self._resolve_peer(peer)
         await self._rpc({"_": "channels.deleteChannel", "channel": channel})
 
     async def delete_chat(self, chat_id: int) -> None:
         await self._rpc({"_": "messages.deleteChat", "chat_id": chat_id})
 
-    async def edit_chat_title(self, peer: str, title: str) -> None:
+    async def edit_chat_title(self, peer: Peer, title: str) -> None:
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if "Channel" in t:
@@ -159,11 +159,11 @@ class ChatMethods(ChatPhotoMethods):
         else:
             await self._rpc({"_": "messages.editChatTitle", "chat_id": input_peer.get("chat_id", 0), "title": title})
 
-    async def edit_chat_about(self, peer: str, about: str) -> None:
+    async def edit_chat_about(self, peer: Peer, about: str) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.editChatAbout", "peer": input_peer, "about": about})
 
-    async def set_history_ttl(self, peer: str, period: int) -> None:
+    async def set_history_ttl(self, peer: Peer, period: int) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.setHistoryTTL", "peer": input_peer, "period": period})
 
@@ -171,7 +171,7 @@ class ChatMethods(ChatPhotoMethods):
         result = await self._rpc({"_": "messages.migrateChat", "chat_id": chat_id})
         return result
 
-    async def set_chat_reactions(self, peer: str, reactions: str) -> None:
+    async def set_chat_reactions(self, peer: Peer, reactions: str) -> None:
         input_peer = await self._resolve_peer(peer)
         if reactions == "all":
             allowed = {"_": "chatReactionsAll"}
@@ -182,7 +182,7 @@ class ChatMethods(ChatPhotoMethods):
             allowed = {"_": "chatReactionsSome", "reactions": [{"_": "reactionEmoji", "emoticon": e} for e in emojis]}
         await self._rpc({"_": "messages.setChatAvailableReactions", "peer": input_peer, "available_reactions": allowed})
 
-    async def toggle_forum(self, peer: str, enabled: bool, tabs: bool = False, sidebar: bool = False) -> None:
+    async def toggle_forum(self, peer: Peer, enabled: bool, tabs: bool = False, sidebar: bool = False) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "channels.toggleForum",
@@ -192,7 +192,7 @@ class ChatMethods(ChatPhotoMethods):
             "sidebar": sidebar,
         })
 
-    async def get_forum_topics(self, peer: str, limit: int = 100) -> list[dict]:
+    async def get_forum_topics(self, peer: Peer, limit: int = 100) -> list[dict]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getForumTopics",
@@ -204,7 +204,7 @@ class ChatMethods(ChatPhotoMethods):
         })
         return result.get("topics", []) if isinstance(result, dict) else []
 
-    async def create_forum_topic(self, peer: str, title: str,
+    async def create_forum_topic(self, peer: Peer, title: str,
                                   icon_color: int | None = None,
                                   icon_emoji_id: int | None = None) -> None:
         input_peer = await self._resolve_peer(peer)
@@ -220,7 +220,7 @@ class ChatMethods(ChatPhotoMethods):
             req["icon_emoji_id"] = icon_emoji_id
         await self._rpc(req)
 
-    async def edit_forum_topic(self, peer: str, topic_id: int,
+    async def edit_forum_topic(self, peer: Peer, topic_id: int,
                                 title: str | None = None,
                                 closed: bool | None = None,
                                 hidden: bool | None = None) -> None:
@@ -234,20 +234,20 @@ class ChatMethods(ChatPhotoMethods):
             req["hidden"] = hidden
         await self._rpc(req)
 
-    async def delete_forum_topic_history(self, peer: str, top_msg_id: int) -> None:
+    async def delete_forum_topic_history(self, peer: Peer, top_msg_id: int) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.deleteTopicHistory", "peer": input_peer, "top_msg_id": top_msg_id})
 
 
-    async def get_broadcast_stats(self, peer: str, dark: bool = False) -> dict:
+    async def get_broadcast_stats(self, peer: Peer, dark: bool = False) -> dict:
         channel = await self._resolve_peer(peer)
         return await self._rpc({"_": "stats.getBroadcastStats", "channel": channel, "dark": dark})
 
-    async def get_megagroup_stats(self, peer: str, dark: bool = False) -> dict:
+    async def get_megagroup_stats(self, peer: Peer, dark: bool = False) -> dict:
         channel = await self._resolve_peer(peer)
         return await self._rpc({"_": "stats.getMegagroupStats", "channel": channel, "dark": dark})
 
-    async def get_chat_full(self, peer: str) -> tuple[int, str, int | None]:
+    async def get_chat_full(self, peer: Peer) -> tuple[int, str, int | None]:
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if "Channel" in t:

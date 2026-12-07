@@ -17,11 +17,13 @@
 
 from __future__ import annotations
 
+from ..types import Dialog, Peer
+
 
 class DialogMethods:
     """Dialog list, pinning, archiving and history deletion."""
 
-    async def get_dialogs(self, limit: int = 100) -> list[dict]:
+    async def get_dialogs(self, limit: int = 100) -> list[Dialog]:
         result = await self._rpc({
             "_": "messages.getDialogs",
             "offset_date": 0,
@@ -49,7 +51,7 @@ class DialogMethods:
                 peer = d.get("peer") or {}
                 cid = peer.get("user_id") or peer.get("chat_id") or peer.get("channel_id")
                 d["chat"] = chat_map.get(cid)
-        return dialogs
+        return [Dialog.from_tl(d) for d in dialogs if isinstance(d, dict)]
 
     async def get_pinned_dialogs(self, folder_id: int = 0) -> list[int]:
         result = await self._rpc({"_": "messages.getPinnedDialogs", "folder_id": folder_id})
@@ -68,32 +70,32 @@ class DialogMethods:
                 out.append(peer.get("user_id") or peer.get("chat_id") or peer.get("channel_id") or 0)
         return out
 
-    async def archive_chat(self, peer: str) -> None:
+    async def archive_chat(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "folders.editPeerFolders",
             "folder_peers": [{"_": "inputFolderPeer", "peer": input_peer, "folder_id": 1}],
         })
 
-    async def unarchive_chat(self, peer: str) -> None:
+    async def unarchive_chat(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "folders.editPeerFolders",
             "folder_peers": [{"_": "inputFolderPeer", "peer": input_peer, "folder_id": 0}],
         })
 
-    async def pin_dialog(self, peer: str) -> None:
+    async def pin_dialog(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.toggleDialogPin", "peer": {"_": "inputDialogPeer", "peer": input_peer}, "pinned": True})
 
-    async def unpin_dialog(self, peer: str) -> None:
+    async def unpin_dialog(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.toggleDialogPin", "peer": {"_": "inputDialogPeer", "peer": input_peer}, "pinned": False})
 
-    async def delete_dialog(self, peer: str) -> None:
+    async def delete_dialog(self, peer: Peer) -> None:
         await self.delete_chat_history(peer, max_id=0, revoke=False)
 
-    async def delete_chat_history(self, peer: str, max_id: int = 0, revoke: bool = False) -> None:
+    async def delete_chat_history(self, peer: Peer, max_id: int = 0, revoke: bool = False) -> None:
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.deleteHistory", "peer": input_peer, "max_id": max_id, "revoke": revoke})
 
