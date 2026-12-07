@@ -20,12 +20,13 @@ import asyncio
 import time
 from contextlib import asynccontextmanager, suppress
 
-from .._ferogram import DcConnection
-from .._ferogram import FileSession, StringSession
-from .._internal import (
+from .._ferogram import DcConnection, FileSession, StringSession
+from .._internal import _parse_migrate, _session_tag
+from .._wire import (
     _build_help_get_config,
-    _build_import_authorization, _build_init_connection, _build_invoke_with_layer,
-    _parse_migrate, _session_tag,
+    _build_import_authorization,
+    _build_init_connection,
+    _build_invoke_with_layer,
 )
 from ..errors import RpcError
 from ..raw import tl as _tl
@@ -96,7 +97,6 @@ class ConnectionMixin:
         session = self.session
         if isinstance(session, str):
             path = session if session.endswith(".session") else session + ".session"
-            from .._ferogram import FileSession
             session = FileSession(path)
         t0 = time.monotonic()
         self._conn = await DcConnection.connect(

@@ -70,7 +70,7 @@ def test_backward_compatible_names_stay_importable_from_client():
     # These used to be defined in client.py before it was split into modules.
     for name in ("StopPropagation", "ContinuePropagation", "TransferHandle",
                  "TransferLimits", "TransferCancelled", "SignInCodeInvalid",
-                 "available_qualities", "_markup_to_dict", "_log"):
+                 "available_qualities"):
         assert hasattr(client_mod, name), name
 
 

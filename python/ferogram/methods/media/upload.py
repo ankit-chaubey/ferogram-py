@@ -24,13 +24,12 @@ from contextlib import AsyncExitStack
 from typing import Any, Callable
 
 from ..._ferogram import DcConnection
-from ..._internal import _rand_i64
+from ..._wire import _rand_i64
 from ...raw import tl as _tl
 from ...raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
 from ...transfer import (
     TransferHandle,
 )
-
 from ._progress import run_with_progress
 
 

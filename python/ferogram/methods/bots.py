@@ -17,19 +17,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
+from .._inline import _inline_message_id_to_tl, _inline_tuple_to_tl
+from .._internal import _markup_to_dict
+from .._wire import _rand_i64
 from ..types import InlineArticle, InlineDocument, InlineMessageId, InlinePhoto
 from ..types.inline import _inline_result_to_tuple
-from .._internal import (
-    _rand_i64,
-    _inline_message_id_to_tl,
-    _inline_tuple_to_tl,
-    _markup_to_dict,
-)
-
-if TYPE_CHECKING:
-    pass
 
 
 class BotMethods:

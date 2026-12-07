@@ -20,30 +20,56 @@ import asyncio
 import os
 from typing import Any
 
-from .._ferogram import DcConnection, MessageBox
-from .._ferogram import FileSession, MemorySession, StringSession, SqliteSession, CustomSession
+from .._ferogram import (
+    CustomSession,
+    DcConnection,
+    FileSession,
+    MemorySession,
+    MessageBox,
+    SqliteSession,
+    StringSession,
+)
 from .._internal import (
+    _ALL_EVENTS,
+    _ClientLoggerAdapter,
+    _log,
     _parse_proxy_link,
-    _ALL_EVENTS, _APP_VERSION, _DEVICE_MODEL, _LANG_CODE, _LANG_PACK,
-    _SYSTEM_LANG, _SYSTEM_VERSION, _ClientLoggerAdapter, _Handler, _log, _session_tag,
+    _session_tag,
+)
+from .._wire import (
+    _APP_VERSION,
+    _DEVICE_MODEL,
+    _LANG_CODE,
+    _LANG_PACK,
+    _SYSTEM_LANG,
+    _SYSTEM_VERSION,
+    _Handler,
+)
+from ..methods import (
+    AuthMethods,
+    BotMethods,
+    ChatMethods,
+    DialogMethods,
+    InviteMethods,
+    MediaMethods,
+    MessageMethods,
+    ParticipantMethods,
+    UserMethods,
 )
 from ..raw import tl as _tl
 from ..raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
-from ..raw.proxy import PeerCache, RawProxy
+from ..raw.peer_cache import PeerCache
+from ..raw.proxy import RawProxy
+from ..rich import _RichMixin
 from ..transfer import TransferLimits
 from ..types import ParseMode
-from .handlers import HandlerMixin
-from .dispatch import DispatchMixin
-from .update_loops import UpdateLoopMixin
 from .connection import ConnectionMixin
+from .dispatch import DispatchMixin
 from .entities import EntityMixin
-from .persistence import PersistenceMixin
+from .handlers import HandlerMixin
 from .lifecycle import LifecycleMixin
-from ..methods import (
-    AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethods,
-    ParticipantMethods, InviteMethods, MediaMethods, BotMethods,
-)
-from ..rich import _RichMixin
+from .persistence import PersistenceMixin
+from .update_loops import UpdateLoopMixin
 
 
 class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, EntityMixin, PersistenceMixin, LifecycleMixin, AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethods, ParticipantMethods, InviteMethods, MediaMethods, BotMethods, _RichMixin):

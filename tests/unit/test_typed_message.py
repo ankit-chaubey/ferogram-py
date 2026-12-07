@@ -96,7 +96,7 @@ def test_typed_filters():
 def test_user_and_chat_objects_resolve_as_peers():
     import asyncio
 
-    from ferogram.raw.proxy import resolve_peer
+    from ferogram.raw.resolve import resolve_peer
     from ferogram.types import User
 
     class Cache:
@@ -114,7 +114,7 @@ def test_user_and_chat_objects_resolve_as_peers():
 
 def test_client_cache_feeds_message_chat():
     from ferogram.client import Client
-    from ferogram.raw.proxy import PeerCache
+    from ferogram.raw.peer_cache import PeerCache
 
     c = Client.__new__(Client)
     c._peer_cache = PeerCache()

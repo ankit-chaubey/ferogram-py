@@ -17,14 +17,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from .._internal import (
     _extract_invite_hash,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 class InviteMethods:

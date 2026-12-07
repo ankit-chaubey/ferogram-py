@@ -12,19 +12,16 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-
 """Shared constants and helpers used by `Client` and its method groups."""
 
 from __future__ import annotations
 
 import base64
 import logging
-import random
-import struct
-from typing import Any, Callable
+import re
+from typing import Any
 
 from ._ferogram import srp_calculate
-
 
 _log = logging.getLogger("ferogram")
 
@@ -65,115 +62,6 @@ class SignInCodeInvalid(RuntimeError):
     def __init__(self, message: str, expired: bool = False) -> None:
         super().__init__(message)
         self.expired = expired
-
-
-_Handler = tuple[Callable, list[Callable]]
-
-
-_DEVICE_MODEL    = "Python"
-
-
-_SYSTEM_VERSION  = "1.0"
-
-
-_APP_VERSION     = "1.0"
-
-
-_LANG_CODE       = "en"
-
-
-_SYSTEM_LANG     = "en"
-
-
-_LANG_PACK       = ""
-
-
-# invokeWithLayer / initConnection / help.getConfig constructor IDs (not in api.tl schema)
-_CID_INVOKE_WITH_LAYER     = 0xda9b0d0d
-
-
-_CID_INIT_CONNECTION       = 0xc1cd5ea9
-
-
-_CID_HELP_GET_CONFIG       = 0xc4f9186b
-
-
-_CID_IMPORT_AUTHORIZATION  = 0xa57a7dad
-
-
-_getrandbits = random.getrandbits
-
-
-def _rand_i64() -> int:
-    x = _getrandbits(64)
-    return x - (1 << 64) if x >> 63 else x
-
-
-def _pack_u32(v: int) -> bytes: return struct.pack("<I", v & 0xFFFFFFFF)
-
-
-def _pack_i32(v: int) -> bytes: return struct.pack("<i", v)
-
-
-def _pack_i64(v: int) -> bytes: return struct.pack("<q", v)
-
-
-def _pack_str(s: str)  -> bytes:
-    b = s.encode()
-    n = len(b)
-    if n <= 253:
-        header = bytes([n])
-        pad = (4 - (n + 1) % 4) % 4
-    else:
-        header = bytes([254, n & 0xFF, (n >> 8) & 0xFF, (n >> 16) & 0xFF])
-        pad = (4 - n % 4) % 4
-    return header + b + b"\x00" * pad
-
-
-def _pack_bytes(b: bytes) -> bytes:
-    # TL "bytes" uses the same length-prefixed/padded wire format as "string".
-    n = len(b)
-    if n <= 253:
-        header = bytes([n])
-        pad = (4 - (n + 1) % 4) % 4
-    else:
-        header = bytes([254, n & 0xFF, (n >> 8) & 0xFF, (n >> 16) & 0xFF])
-        pad = (4 - n % 4) % 4
-    return header + b + b"\x00" * pad
-
-
-def _build_init_connection(api_id: int, device: str, sys_ver: str, app_ver: str,
-                            sys_lang: str, lang_pack: str, lang_code: str,
-                            inner_bytes: bytes) -> bytes:
-    # initConnection#c1cd5ea9 flags:# api_id:int device_model:string system_version:string
-    #   app_version:string system_lang_code:string lang_pack:string lang_code:string
-    #   proxy:flags.0?... params:flags.1?... query:!X
-    flags = 0  # no proxy, no params
-    return (
-        _pack_u32(_CID_INIT_CONNECTION)
-        + _pack_u32(flags)
-        + _pack_i32(api_id)
-        + _pack_str(device)
-        + _pack_str(sys_ver)
-        + _pack_str(app_ver)
-        + _pack_str(sys_lang)
-        + _pack_str(lang_pack)
-        + _pack_str(lang_code)
-        + inner_bytes
-    )
-
-
-def _build_invoke_with_layer(layer: int, inner_bytes: bytes) -> bytes:
-    return _pack_u32(_CID_INVOKE_WITH_LAYER) + _pack_i32(layer) + inner_bytes
-
-
-def _build_help_get_config() -> bytes:
-    return _pack_u32(_CID_HELP_GET_CONFIG)
-
-
-def _build_import_authorization(id_: int, bytes_: bytes) -> bytes:
-    # auth.importAuthorization#a57a7dad id:long bytes:bytes = auth.Authorization
-    return _pack_u32(_CID_IMPORT_AUTHORIZATION) + _pack_i64(id_) + _pack_bytes(bytes_)
 
 
 def _parse_proxy_link(url: str) -> dict:
@@ -275,65 +163,6 @@ def _extract_invite_hash(link: str) -> str:
     return link
 
 
-def _web_document(url: str, mime_type: str, attributes: list | None = None) -> dict:
-    return {"_": "inputWebDocument", "url": url, "size": 0, "mime_type": mime_type,
-            "attributes": attributes or []}
-
-
-def _inline_tuple_to_tl(r: tuple) -> dict:
-    """Turn an inline result tuple into an inputBotInlineResult.
-
-    Two layouts are accepted: the short ("article", id, title, description, text) and the
-    12-field tuple that `InlineArticle`, `InlinePhoto` and `InlineDocument` produce:
-    (kind, id, title, text, description, url, thumb_url, photo_url, width, height, mime, markup).
-
-    Photo and document results are URL based: the media goes in `content` and is sent with
-    `inputBotInlineMessageMediaAuto` (`text` becomes the caption). Articles send plain text.
-    """
-    kind = r[0] if r else "article"
-    if kind not in ("article", "photo", "document"):
-        raise ValueError(f"unknown inline result kind {kind!r}, expected article, photo or document")
-    if len(r) == 5 and kind == "article":
-        _, id_, title, desc, text = r
-        url = thumb_url = photo_url = mime = reply_markup = None
-        width = height = 0
-    elif len(r) == 12:
-        _, id_, title, text, desc, url, thumb_url, photo_url, width, height, mime, reply_markup = r
-    else:
-        raise ValueError(f"inline result tuple must have 5 or 12 items, got {len(r)}")
-
-    if kind == "article":
-        send_message: dict = {"_": "inputBotInlineMessageText", "message": text}
-    else:
-        send_message = {"_": "inputBotInlineMessageMediaAuto", "message": text}
-    if reply_markup is not None:
-        send_message["reply_markup"] = _markup_to_dict(reply_markup)
-
-    result: dict = {
-        "_": "inputBotInlineResult",
-        "id": str(id_),
-        "type": {"article": "article", "photo": "photo", "document": "file"}[kind],
-        "title": title,
-        "send_message": send_message,
-    }
-    if desc is not None:
-        result["description"] = desc
-
-    if kind == "article":
-        if url is not None:
-            result["url"] = url
-    elif kind == "photo":
-        sizes = ([{"_": "documentAttributeImageSize", "w": width, "h": height}]
-                 if width and height else [])
-        result["content"] = _web_document(photo_url, mime or "image/jpeg", sizes)
-        thumb_url = thumb_url or photo_url
-    else:
-        result["content"] = _web_document(url, mime or "application/octet-stream")
-    if thumb_url is not None:
-        result["thumb"] = _web_document(thumb_url, "image/jpeg")
-    return result
-
-
 def _srp_answer(pw_info: dict, password: str) -> dict:
     if not pw_info.get("has_password"):
         return {"_": "inputCheckPasswordEmpty"}
@@ -360,7 +189,6 @@ def _srp_answer(pw_info: dict, password: str) -> dict:
 
 
 def _parse_migrate(err: str) -> int | None:
-    import re
     m = re.search(r'MIGRATE[^(]*\((?:value: )?(\d+)\)', err)
     if m:
         return int(m.group(1))
@@ -369,7 +197,6 @@ def _parse_migrate(err: str) -> int | None:
 
 def _is_bot_token(s: str) -> bool:
     """Bot tokens look like '123456789:AAAbcdEf...'; phone numbers don't contain ':'."""
-    import re
     return bool(re.match(r'^\d+:[A-Za-z0-9_-]+$', s))
 
 
@@ -384,30 +211,3 @@ def _as_input_channel(input_peer: dict, what: str) -> dict:
         "channel_id": input_peer["channel_id"],
         "access_hash": input_peer.get("access_hash", 0),
     }
-
-
-def _inline_message_id_to_tl(msg_id: Any) -> dict:
-    """Build an InputBotInlineMessageID from whatever the caller has.
-
-    Accepts the TL dict that inline updates deliver (used as is), an `InlineMessageId`,
-    or a `(dc_id, id_bytes)` tuple. `id_bytes` is the decoded inline message id without
-    its leading dc_id: 16 bytes (id:long, access_hash:long) for the old layout, or
-    20 bytes (owner_id:long, id:int, access_hash:long) for the 64-bit layout.
-    """
-    if isinstance(msg_id, dict):
-        if str(msg_id.get("_", "")).startswith("inputBotInlineMessageID"):
-            return msg_id
-        raise ValueError(f"not an inline message id: {msg_id.get('_')!r}")
-    if hasattr(msg_id, "dc_id") and hasattr(msg_id, "id_bytes"):
-        dc_id, raw = msg_id.dc_id, msg_id.id_bytes
-    else:
-        dc_id, raw = msg_id
-    raw = bytes(raw)
-    if len(raw) == 16:
-        id_, access_hash = struct.unpack("<qq", raw)
-        return {"_": "inputBotInlineMessageID", "dc_id": dc_id, "id": id_, "access_hash": access_hash}
-    if len(raw) == 20:
-        owner_id, id_, access_hash = struct.unpack("<qiq", raw)
-        return {"_": "inputBotInlineMessageID64", "dc_id": dc_id, "owner_id": owner_id,
-                "id": id_, "access_hash": access_hash}
-    raise ValueError(f"inline message id bytes must be 16 or 20 long, got {len(raw)}")

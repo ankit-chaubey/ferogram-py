@@ -8,7 +8,7 @@ import support
 support.install()
 
 from ferogram import errors  # noqa: E402
-from ferogram._internal import _inline_message_id_to_tl  # noqa: E402
+from ferogram._inline import _inline_message_id_to_tl  # noqa: E402
 from ferogram.types import ChatAction, ChatType, ParseMode  # noqa: E402
 from ferogram.types.inline import InlineMessageId  # noqa: E402
 from ferogram.updates import UserStatus, wrap_update  # noqa: E402

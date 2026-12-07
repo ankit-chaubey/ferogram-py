@@ -12,7 +12,7 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-from ...transfer import _resolve_quality_document
+from ...quality import _resolve_quality_document
 
 
 def _photo_size_bytes(size: dict) -> int:

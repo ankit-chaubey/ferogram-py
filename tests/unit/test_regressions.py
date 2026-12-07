@@ -27,7 +27,8 @@ errors = importlib.import_module("ferogram.errors")
 filters = importlib.import_module("ferogram.filters")
 keyboards = importlib.import_module("ferogram.keyboards")
 updates = importlib.import_module("ferogram.updates")
-proxy = importlib.import_module("ferogram.raw.proxy")
+proxy = importlib.import_module("ferogram.raw.resolve")
+peer_cache = importlib.import_module("ferogram.raw.peer_cache")
 media = importlib.import_module("ferogram.methods.media.locate")
 from ferogram.client import Client  # noqa: E402
 
@@ -263,7 +264,7 @@ def test_inline_callback_query_does_not_crash():
 
 class FakePeerClient:
     def __init__(self):
-        self._peer_cache = proxy.PeerCache()
+        self._peer_cache = peer_cache.PeerCache()
         self.calls = []
 
     async def invoke(self, req):

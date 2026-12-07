@@ -16,9 +16,10 @@
 
 from __future__ import annotations
 
+import mimetypes
 import os
 
-from ..._internal import _rand_i64
+from ..._wire import _rand_i64
 from ...transfer import (
     _AUDIO_MIME,
     _STICKER_MIME,
@@ -107,7 +108,6 @@ class SendMediaMethods:
     @staticmethod
     def _detect_mime(path: str) -> str:
         """Detect MIME from magic bytes (first 64 bytes) then fall back to extension."""
-        import mimetypes
         header = b""
         try:
             with open(path, "rb") as fh:

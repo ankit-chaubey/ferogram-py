@@ -17,16 +17,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from ..types import Peer
 from ..types import (
-    PrivacyKey, PrivacyRule,
+    Peer,
+    PrivacyKey,
+    PrivacyRule,
     User,
 )
-
-if TYPE_CHECKING:
-    pass
+from ..types import User as _User
 
 
 class UserMethods:
@@ -56,7 +53,6 @@ class UserMethods:
         return await self._rpc({"_": "users.getFullUser", "id": peer})
 
     async def get_user(self, user_id: int) -> "User | None":
-        from ..types import User as _User
         peers = await self.get_users_by_id([user_id])
         raw = peers[0] if peers else None
         if not raw:

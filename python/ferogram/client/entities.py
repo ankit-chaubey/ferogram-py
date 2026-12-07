@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..raw.proxy import resolve_peer as _resolve_peer_fn
+from ..raw.resolve import resolve_peer as _resolve_peer_fn
 from ..types import Message
 
 

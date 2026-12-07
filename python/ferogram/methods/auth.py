@@ -17,16 +17,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from .._internal import (
     SignInCodeInvalid,
-    _srp_answer,
     _is_bot_token,
+    _srp_answer,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 class AuthMethods:

@@ -16,8 +16,8 @@
 
 from __future__ import annotations
 
-
-from ..._internal import _as_input_channel, _rand_i64
+from ..._internal import _as_input_channel
+from ..._wire import _rand_i64
 
 
 class PollMethods:

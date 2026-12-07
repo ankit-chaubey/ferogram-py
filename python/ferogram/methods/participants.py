@@ -17,11 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 from .._internal import _srp_answer
-
-if TYPE_CHECKING:
-    pass
 
 
 class ParticipantMethods:

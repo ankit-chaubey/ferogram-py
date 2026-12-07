@@ -18,10 +18,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..._internal import _markup_to_dict
+from ..._wire import _rand_i64
 from ...raw import tl as _tl
 from ...raw.generated._tl_schema import _SCHEMA
 from ...types import ChatAction, Message, ParseMode, Peer
-from ..._internal import _markup_to_dict, _rand_i64
 
 
 class MessageSendMethods:
