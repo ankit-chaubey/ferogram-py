@@ -17,7 +17,9 @@
 
 from __future__ import annotations
 
+from ..types import Chat as _Chat
 from ..types import (
+    NotifySettings,
     Peer,
     PrivacyKey,
     PrivacyRule,
@@ -109,7 +111,7 @@ class UserMethods:
         ids = [{"_": "inputUser", "user_id": uid, "access_hash": self._peer_cache.get_user(uid) or 0} for uid in user_ids]
         await self._rpc({"_": "contacts.deleteContacts", "id": ids})
 
-    async def get_common_chats(self, user_id: int, limit: int = 100) -> list[dict]:
+    async def get_common_chats(self, user_id: int, limit: int = 100) -> list[_Chat]:
         ah = self._peer_cache.get_user(user_id) or 0
         result = await self._rpc({
             "_": "messages.getCommonChats",
@@ -117,7 +119,8 @@ class UserMethods:
             "max_id": 0,
             "limit": limit,
         })
-        return result.get("chats", []) if isinstance(result, dict) else []
+        chats = result.get("chats", []) if isinstance(result, dict) else []
+        return [_Chat.from_tl(c) for c in chats if isinstance(c, dict)]
 
     async def search_peer(self, query: str) -> list[str]:
         result = await self._rpc({"_": "contacts.search", "q": query, "limit": 20})
@@ -137,6 +140,7 @@ class UserMethods:
         return peer.get("user_id") or peer.get("channel_id") or peer.get("chat_id") or 0
 
     async def resolve(self, peer: Peer) -> dict:
+        """Return the raw InputPeer dict for a peer, for use with `client.raw`."""
         return await self._resolve_peer(peer)
 
     async def warm_peer_cache_from_dialogs(self) -> None:
@@ -201,9 +205,10 @@ class UserMethods:
     async def unmute_chat(self, peer: Peer) -> None:
         await self.mute_chat(peer, 0)
 
-    async def get_notify_settings(self, peer: Peer) -> dict:
+    async def get_notify_settings(self, peer: Peer) -> NotifySettings:
         input_peer = await self._resolve_peer(peer)
-        return await self._rpc({"_": "account.getNotifySettings", "peer": {"_": "inputNotifyPeer", "peer": input_peer}})
+        result = await self._rpc({"_": "account.getNotifySettings", "peer": {"_": "inputNotifyPeer", "peer": input_peer}})
+        return NotifySettings.from_tl(result if isinstance(result, dict) else {})
 
     async def update_notify_settings(self, peer: Peer, mute_until: int | None = None,
                                       silent: bool | None = None, show_previews: bool | None = None) -> None:

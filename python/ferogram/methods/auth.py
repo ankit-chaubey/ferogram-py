@@ -22,6 +22,7 @@ from .._internal import (
     _is_bot_token,
     _srp_answer,
 )
+from ..types import Authorization, PasswordInfo, SentCode
 
 
 class AuthMethods:
@@ -39,7 +40,7 @@ class AuthMethods:
             return
 
         sent = await self.request_login_code(identifier)
-        if sent.get("_") == "auth.sentCodeSuccess":
+        if sent.authorized:
             # Fast re-auth via a stored future_auth_token; no code needed.
             self._log.info("signed in as user (fast re-auth, no code needed)")
             print("\nPlease ensure your usage complies with Telegram's API Terms of Service.")
@@ -54,7 +55,7 @@ class AuthMethods:
                 if e.expired:
                     print("Code expired, requesting a new one...")
                     sent = await self.resend_code(sent)
-                    if sent.get("_") == "auth.sentCodeSuccess":
+                    if sent.authorized:
                         self._log.info("signed in as user (fast re-auth, no code needed)")
                         print("\nPlease ensure your usage complies with Telegram's API Terms of Service.")
                         return
@@ -63,7 +64,7 @@ class AuthMethods:
                 else:
                     raise
         if pw_token is not None:
-            hint = pw_token.get("hint", "")
+            hint = pw_token.hint
             pwd  = self._password or input(f"2FA password (hint: {hint}): " if hint else "2FA password: ")
             await self.check_password(pw_token, pwd)
         self._log.info("signed in as user")
@@ -98,15 +99,13 @@ class AuthMethods:
         result["phone_number"] = phone
         return result
 
-    async def request_login_code(self, phone: str) -> dict:
+    async def request_login_code(self, phone: str) -> SentCode:
         """Ask Telegram to send a login code.
 
         If a previous `sign_out()` on this session captured a
         `future_auth_token`, it's replayed automatically here so Telegram
-        can skip code entry and authorize the session immediately
-        (`auth.sentCodeSuccess`). In that case the returned dict has
-        `"_": "auth.sentCodeSuccess"` and no code needs to be entered -
-        check for that before prompting the user.
+        can skip code entry and authorize the session immediately. In that
+        case `.authorized` is True and no code needs to be entered.
         """
         api_id, api_hash = self._require_creds()
         code_settings: dict = {"_": "codeSettings"}
@@ -121,35 +120,29 @@ class AuthMethods:
             "api_hash": api_hash,
             "settings": code_settings,
         })
-        return await self._handle_sent_code(result, phone)
+        return SentCode.from_tl(await self._handle_sent_code(result, phone), phone)
 
-    async def resend_code(self, sent_code: dict, reason: str | None = None) -> dict:
-        """Ask Telegram to resend the login code via a different delivery
-        method (e.g. SMS -> call), using `sent_code["next_type"]` as the
-        next method Telegram already told you it'll try.
+    async def resend_code(self, sent_code: SentCode, reason: str | None = None) -> SentCode:
+        """Ask Telegram to resend the login code using the next delivery
+        method (`sent_code.next_type`), for example SMS then call.
 
-        `sent_code` is whatever `request_login_code`/`resend_code` last
-        returned. `reason` is an optional client-side diagnostic string
-        Telegram may log (e.g. "user did not receive code").
-
-        Like `request_login_code`, this can return an `auth.sentCodeSuccess`
-        dict instead of a new code - check `result["_"]` before prompting.
+        `sent_code` is whatever `request_login_code` or `resend_code` last
+        returned. `reason` is an optional diagnostic string Telegram may log.
+        Like `request_login_code`, the result can have `.authorized` set.
         """
-        phone = sent_code.get("phone_number", "")
-        phone_code_hash = sent_code.get("phone_code_hash", "")
         req: dict = {
             "_": "auth.resendCode",
-            "phone_number": phone,
-            "phone_code_hash": phone_code_hash,
+            "phone_number": sent_code.phone_number,
+            "phone_code_hash": sent_code.phone_code_hash,
         }
         if reason is not None:
             req["reason"] = reason
         result = await self._rpc(req)
-        return await self._handle_sent_code(result, phone)
+        return SentCode.from_tl(await self._handle_sent_code(result, sent_code.phone_number), sent_code.phone_number)
 
-    async def sign_in(self, sent_code: dict, code: str) -> dict | None:
+    async def sign_in(self, sent_code: SentCode, code: str) -> PasswordInfo | None:
         """Submit a login code. Returns None on success (no 2FA), or a
-        password-info dict if 2FA is required - pass that to
+        `PasswordInfo` if 2FA is required - pass that to
         `check_password()`.
 
         Raises `SignInCodeInvalid` if Telegram rejects the code
@@ -157,13 +150,11 @@ class AuthMethods:
         before trying again; `.expired=False` means it was just wrong -
         re-prompt and retry with the same `sent_code`).
         """
-        phone = sent_code.get("phone_number", "")
-        phone_code_hash = sent_code.get("phone_code_hash", "")
         try:
             result = await self._rpc({
                 "_": "auth.signIn",
-                "phone_number": phone,
-                "phone_code_hash": phone_code_hash,
+                "phone_number": sent_code.phone_number,
+                "phone_code_hash": sent_code.phone_code_hash,
                 "phone_code": code,
             })
         except RuntimeError as e:
@@ -180,11 +171,11 @@ class AuthMethods:
         # SESSION_PASSWORD_NEEDED
         if result.get("_") == "rpc_error" or "error_code" in result:
             if result.get("error_message") == "SESSION_PASSWORD_NEEDED":
-                return await self._rpc({"_": "account.getPassword"})
+                return PasswordInfo.from_tl(await self._rpc({"_": "account.getPassword"}))
         return None
 
-    async def check_password(self, pw_info: dict, password: str) -> None:
-        srp = _srp_answer(pw_info, password)
+    async def check_password(self, pw_info: PasswordInfo, password: str) -> None:
+        srp = _srp_answer(pw_info.raw, password)
         await self._rpc({"_": "auth.checkPassword", "password": srp})
 
     async def bot_sign_in(self, token: str) -> None:
@@ -214,9 +205,10 @@ class AuthMethods:
     async def export_session_string(self) -> str:
         return await self._require_conn().export_string()
 
-    async def get_authorizations(self) -> list[dict]:
+    async def get_authorizations(self) -> list[Authorization]:
         result = await self._rpc({"_": "account.getAuthorizations"})
-        return result.get("authorizations", []) if isinstance(result, dict) else []
+        found = result.get("authorizations", []) if isinstance(result, dict) else []
+        return [Authorization.from_tl(a) for a in found if isinstance(a, dict)]
 
     async def terminate_session(self, hash: int) -> None:
         await self._rpc({"_": "account.resetAuthorization", "hash": hash})

@@ -13,6 +13,7 @@
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
 from .account import Authorization, BotInfo, NotifySettings
+from .auth import PasswordInfo, SentCode, SentCodeType
 from .chat import Chat
 from .dialog import Dialog
 from .entity import MessageEntity
@@ -23,6 +24,7 @@ from .media import Audio, Document, Media, Photo, Sticker, Video, Voice
 from .members import AdminLogEvent, ChatMember, InviteLinkMember, ReadParticipant
 from .message import Message
 from .peer import Peer
+from .poll import PollAnswer, PollResults
 from .stats import BroadcastStats, MegagroupStats
 from .stickers import StickerSetInfo
 from .user import User, UserFull
@@ -32,7 +34,7 @@ __all__ = [
     "Chat", "ChatAction", "ChatMember", "ChatType", "Dialog", "Document",
     "ForumTopic", "InlineArticle", "InlineDocument", "InlineMessageId",
     "InlinePhoto", "InviteLinkMember", "Media", "MegagroupStats", "Message",
-    "MessageEntity", "NotifySettings", "ParseMode", "Peer", "Photo", "PrivacyKey",
-    "PrivacyRule", "ReadParticipant", "Sticker", "StickerSetInfo", "User",
+    "MessageEntity", "NotifySettings", "ParseMode", "PasswordInfo", "Peer", "Photo", "PollAnswer", "PollResults", "PrivacyKey",
+    "PrivacyRule", "ReadParticipant", "SentCode", "SentCodeType", "Sticker", "StickerSetInfo", "User",
     "UserFull", "Video", "Voice",
 ]

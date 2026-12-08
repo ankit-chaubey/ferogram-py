@@ -20,7 +20,15 @@ from __future__ import annotations
 from .._inline import _inline_message_id_to_tl, _inline_tuple_to_tl
 from .._internal import _markup_to_dict
 from .._wire import _rand_i64
-from ..types import InlineArticle, InlineDocument, InlineMessageId, InlinePhoto, Peer
+from ..types import (
+    BotInfo,
+    InlineArticle,
+    InlineDocument,
+    InlineMessageId,
+    InlinePhoto,
+    Message,
+    Peer,
+)
 from ..types.inline import _inline_result_to_tuple
 
 
@@ -53,8 +61,9 @@ class BotMethods:
             req["description"] = description
         await self._rpc(req)
 
-    async def get_bot_info(self, lang_code: str = "") -> dict:
-        return await self._rpc({"_": "bots.getBotInfo", "lang_code": lang_code})
+    async def get_bot_info(self, lang_code: str = "") -> BotInfo:
+        result = await self._rpc({"_": "bots.getBotInfo", "lang_code": lang_code})
+        return BotInfo.from_tl(result if isinstance(result, dict) else {})
 
     async def answer_callback_query(self, query_id: int, text: str | None = None,
                                     alert: bool = False, cache_time: int = 0) -> None:
@@ -126,14 +135,15 @@ class BotMethods:
         await self._rpc(req)
         return True
 
-    async def open_mini_app(self, peer: Peer, app_type: str = "main", app_value: str = "") -> dict:
+    async def open_mini_app(self, peer: Peer, app_type: str = "main", app_value: str = "") -> str:
         input_peer = await self._resolve_peer(peer)
-        return await self._rpc({
+        result = await self._rpc({
             "_": "messages.requestWebView",
             "peer": input_peer,
             "bot": input_peer,
             "platform": "android",
         })
+        return result.get("url", "") if isinstance(result, dict) else ""
 
     async def get_game_high_scores(self, peer: Peer, msg_id: int, user_id: int) -> list[tuple[int, int, int]]:
         input_peer = await self._resolve_peer(peer)
@@ -152,7 +162,7 @@ class BotMethods:
                            photo_url: str | None = None, need_name: bool = False,
                            need_phone: bool = False, need_email: bool = False,
                            need_shipping_address: bool = False, is_flexible: bool = False,
-                           test: bool = False) -> dict:
+                           test: bool = False) -> Message:
         input_peer = await self._resolve_peer(peer)
         invoice: dict = {
             "_": "invoice",
@@ -176,10 +186,11 @@ class BotMethods:
         }
         if photo_url:
             media["photo"] = {"_": "inputWebDocument", "url": photo_url, "size": 0, "mime_type": "image/jpeg", "attributes": []}
-        return await self._rpc({
+        resp = await self._rpc({
             "_": "messages.sendMedia",
             "peer": input_peer,
             "media": media,
             "message": "",
             "random_id": _rand_i64(),
         })
+        return self._extract_sent_message(resp, peer_id=input_peer)

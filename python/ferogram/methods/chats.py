@@ -22,7 +22,10 @@ from typing import Any
 from .._internal import _as_input_channel
 from .._wire import _rand_i64
 from ..types import (
+    BroadcastStats,
     Chat,
+    ForumTopic,
+    MegagroupStats,
     Peer,
 )
 from ..types import Chat as _Chat
@@ -61,60 +64,19 @@ class ChatMethods(ChatPhotoMethods):
             return _Chat.from_tl(raw)
         return None
 
-    def _resolve_chat_invite_join_result(self, result: Any) -> dict | None:
-        """Normalize a `messages.ChatInviteJoinResult` into a resolved InputPeer.
+    async def join_chat(self, peer: str) -> _Chat | None:
+        """Join a chat, channel or community by username or invite link and return it.
 
-        `messages.importChatInvite` and `channels.joinChannel` return
-        `messages.ChatInviteJoinResult`, not a bare `Updates`. It has two
-        constructors:
-
-          - `chatInviteJoinResultOk` wraps `updates: Updates`. The joined
-            chat/channel/community is pulled out of the embedded
-            users/chats and cached.
-          - `chatInviteJoinResultWebView` carries only `bot_id`, `query_id`
-            and `users`, with no Updates. Handling it is not implemented,
-            so this returns None instead of reporting a completed join.
-        """
-        if not isinstance(result, dict):
-            return None
-        t = result.get("_", "")
-        if t == "messages.chatInviteJoinResultWebView":
-            return None
-        if t != "messages.chatInviteJoinResultOk":
-            return None
-        updates = result.get("updates") or {}
-        if not isinstance(updates, dict):
-            return None
-        self._populate_cache(updates)
-        for ch in updates.get("chats") or []:
-            if not isinstance(ch, dict) or ch.get("min"):
-                continue
-            ctype = ch.get("_", "")
-            if ctype in ("channel", "community"):
-                return {"_": "inputPeerChannel", "channel_id": ch.get("id"), "access_hash": ch.get("access_hash", 0)}
-            if ctype == "chat":
-                return {"_": "inputPeerChat", "chat_id": ch.get("id")}
-        return None
-
-    async def join_chat(self, peer: Peer) -> dict | None:
-        """Join a chat, channel, or community by username/link.
-
-        Returns the joined chat's InputPeer on success, or None if Telegram
-        answered with `chatInviteJoinResultWebView` (see
-        `_resolve_chat_invite_join_result`).
+        Returns None when Telegram answers with `chatInviteJoinResultWebView`.
         """
         if peer.startswith("+") or "/+" in peer:
             link = peer.split("/+")[-1] if "/+" in peer else peer[1:]
-            result = await self._rpc({"_": "messages.importChatInvite", "hash": link})
-            return self._resolve_chat_invite_join_result(result)
-        else:
-            channel = await self._resolve_peer(peer)
-            result = await self._rpc({"_": "channels.joinChannel", "channel": channel})
-            if isinstance(result, dict) and result.get("_") == "messages.chatInviteJoinResultWebView":
-                return None
-            if isinstance(result, dict) and result.get("_") == "messages.chatInviteJoinResultOk":
-                self._populate_cache(result.get("updates") or {})
-            return channel
+            return self._chat_from_updates(await self._rpc({"_": "messages.importChatInvite", "hash": link}))
+        channel = await self._resolve_peer(peer)
+        result = await self._rpc({"_": "channels.joinChannel", "channel": channel})
+        if isinstance(result, dict) and result.get("_") == "messages.chatInviteJoinResultWebView":
+            return None
+        return self._chat_from_updates(result) or await self.get_chat(peer)
 
     async def leave_chat(self, peer: Peer) -> None:
         input_peer = await self._resolve_peer(peer)
@@ -130,11 +92,17 @@ class ChatMethods(ChatPhotoMethods):
         result = await self._rpc({"_": "messages.getOnlines", "peer": input_peer})
         return result.get("onlines", 0) if isinstance(result, dict) else 0
 
-    async def create_group(self, title: str, user_ids: list[int]) -> dict:
-        result = await self._rpc({"_": "messages.createChat", "users": user_ids, "title": title})
-        return result
+    def _created_chat(self, result: Any) -> _Chat:
+        found = self._chat_from_updates(result)
+        if found is None:
+            raise RuntimeError("Telegram did not return the chat")
+        return found
 
-    async def create_channel(self, title: str, about: str = "", broadcast: bool = True) -> dict:
+    async def create_group(self, title: str, user_ids: list[int]) -> _Chat:
+        result = await self._rpc({"_": "messages.createChat", "users": user_ids, "title": title})
+        return self._created_chat(result)
+
+    async def create_channel(self, title: str, about: str = "", broadcast: bool = True) -> _Chat:
         result = await self._rpc({
             "_": "channels.createChannel",
             "title": title,
@@ -142,7 +110,7 @@ class ChatMethods(ChatPhotoMethods):
             "broadcast": broadcast,
             "megagroup": not broadcast,
         })
-        return result
+        return self._created_chat(result)
 
     async def delete_channel(self, peer: Peer) -> None:
         channel = await self._resolve_peer(peer)
@@ -167,9 +135,9 @@ class ChatMethods(ChatPhotoMethods):
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.setHistoryTTL", "peer": input_peer, "period": period})
 
-    async def migrate_chat(self, chat_id: int) -> dict:
+    async def migrate_chat(self, chat_id: int) -> _Chat:
         result = await self._rpc({"_": "messages.migrateChat", "chat_id": chat_id})
-        return result
+        return self._created_chat(result)
 
     async def set_chat_reactions(self, peer: Peer, reactions: str) -> None:
         input_peer = await self._resolve_peer(peer)
@@ -192,7 +160,7 @@ class ChatMethods(ChatPhotoMethods):
             "sidebar": sidebar,
         })
 
-    async def get_forum_topics(self, peer: Peer, limit: int = 100) -> list[dict]:
+    async def get_forum_topics(self, peer: Peer, limit: int = 100) -> list[ForumTopic]:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getForumTopics",
@@ -202,7 +170,8 @@ class ChatMethods(ChatPhotoMethods):
             "offset_topic": 0,
             "limit": limit,
         })
-        return result.get("topics", []) if isinstance(result, dict) else []
+        topics = result.get("topics", []) if isinstance(result, dict) else []
+        return [ForumTopic.from_tl(t) for t in topics if isinstance(t, dict)]
 
     async def create_forum_topic(self, peer: Peer, title: str,
                                   icon_color: int | None = None,
@@ -239,13 +208,15 @@ class ChatMethods(ChatPhotoMethods):
         await self._rpc({"_": "messages.deleteTopicHistory", "peer": input_peer, "top_msg_id": top_msg_id})
 
 
-    async def get_broadcast_stats(self, peer: Peer, dark: bool = False) -> dict:
+    async def get_broadcast_stats(self, peer: Peer, dark: bool = False) -> BroadcastStats:
         channel = await self._resolve_peer(peer)
-        return await self._rpc({"_": "stats.getBroadcastStats", "channel": channel, "dark": dark})
+        result = await self._rpc({"_": "stats.getBroadcastStats", "channel": channel, "dark": dark})
+        return BroadcastStats.from_tl(result if isinstance(result, dict) else {})
 
-    async def get_megagroup_stats(self, peer: Peer, dark: bool = False) -> dict:
+    async def get_megagroup_stats(self, peer: Peer, dark: bool = False) -> MegagroupStats:
         channel = await self._resolve_peer(peer)
-        return await self._rpc({"_": "stats.getMegagroupStats", "channel": channel, "dark": dark})
+        result = await self._rpc({"_": "stats.getMegagroupStats", "channel": channel, "dark": dark})
+        return MegagroupStats.from_tl(result if isinstance(result, dict) else {})
 
     async def get_chat_full(self, peer: Peer) -> tuple[int, str, int | None]:
         input_peer = await self._resolve_peer(peer)

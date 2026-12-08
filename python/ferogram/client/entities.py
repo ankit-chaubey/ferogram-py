@@ -19,7 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..raw.resolve import resolve_peer as _resolve_peer_fn
-from ..types import Message
+from ..types import Chat, Message
 
 
 class EntityMixin:
@@ -54,6 +54,16 @@ class EntityMixin:
         })
         msg._client = self
         return msg
+
+    def _chat_from_updates(self, result: Any) -> Chat | None:
+        updates = result.get("updates") if isinstance(result, dict) else None
+        data = updates if isinstance(updates, dict) else result
+        if not isinstance(data, dict):
+            return None
+        self._populate_cache(data)
+        chats = [c for c in data.get("chats") or [] if isinstance(c, dict) and not c.get("min")]
+        chats.sort(key=lambda c: not c.get("_", "").startswith(("channel", "community")))
+        return Chat.from_tl(chats[0]) if chats else None
 
     def _wrap_messages(self, result: Any) -> list[Message]:
         if not isinstance(result, dict):

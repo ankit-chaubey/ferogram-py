@@ -20,7 +20,7 @@ from __future__ import annotations
 from .._internal import (
     _extract_invite_hash,
 )
-from ..types import Peer
+from ..types import Chat, Peer
 
 
 class InviteMethods:
@@ -96,17 +96,11 @@ class InviteMethods:
     async def resolve_invite_link(self, link: str):
         return await self._rpc({"_": "messages.checkChatInvite", "hash": _extract_invite_hash(link)})
 
-    async def join_invite_link(self, link: str) -> dict:
-        """Import a chat invite link.
+    async def join_invite_link(self, link: str) -> Chat | None:
+        """Join a chat from an invite link and return it.
 
-        Returns the raw `messages.ChatInviteJoinResult` dict as-is - either
-        `messages.chatInviteJoinResultOk` (`{"updates": ...}`) or
-        `messages.chatInviteJoinResultWebView` (`{"bot_id", "query_id",
-        "users"}`, no Updates - join isn't complete without driving that bot
-        flow). Use `join_chat()` for a version that resolves this down to an
-        InputPeer or None.
+        Returns None when Telegram answers with `chatInviteJoinResultWebView`:
+        the join isn't complete until that bot flow is driven.
         """
         result = await self._rpc({"_": "messages.importChatInvite", "hash": _extract_invite_hash(link)})
-        if isinstance(result, dict) and result.get("_") == "messages.chatInviteJoinResultOk":
-            self._populate_cache(result.get("updates") or {})
-        return result
+        return self._chat_from_updates(result)

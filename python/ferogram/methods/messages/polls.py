@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from ..._internal import _as_input_channel
 from ..._wire import _rand_i64
-from ...types import Peer
+from ...types import Peer, PollResults
 
 
 class PollMethods:
@@ -79,14 +79,11 @@ class PollMethods:
         votes = result.get("votes", []) if isinstance(result, dict) else []
         return [(v.get("user_id", 0), v.get("option", b"")) for v in votes]
 
-    async def get_poll_results(self, peer: Peer, msg_id: int, poll_hash: int = 0) -> dict:
+    async def get_poll_results(self, peer: Peer, msg_id: int, poll_hash: int = 0) -> PollResults | None:
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getPollResults", "peer": input_peer, "msg_id": msg_id,
                                   "poll_hash": poll_hash})
-        return result if isinstance(result, dict) else {}
-
-    async def poll_results(self, peer: Peer, msg_id: int) -> dict:
-        return await self.get_poll_results(peer, msg_id)
+        return PollResults.from_tl(result) if isinstance(result, dict) else None
 
     async def get_poll_stats(self, peer: Peer, msg_id: int) -> str:
         input_peer = await self._resolve_peer(peer)

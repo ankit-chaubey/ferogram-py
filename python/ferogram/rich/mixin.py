@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from .._internal import _markup_to_dict
 from .._wire import _rand_i64
-from ..types import Peer
+from ..types import Message, Peer
 from .helpers import (
     _build_rich_files,
     _rich_html,
@@ -36,7 +36,7 @@ class _RichMixin:
         schedule_date: int | None = None,
         send_as: str | None = None,
         effect: int | None = None,
-    ) -> dict:
+    ) -> Message:
         """Send a rich message (inputRichMessageMarkdown or inputRichMessageHTML).
 
         mode="markdown" (default) or "html". See module docstring for full syntax.
@@ -81,7 +81,8 @@ class _RichMixin:
         if effect is not None:
             req["effect"] = effect
 
-        return await self._rpc(req)
+        resp = await self._rpc(req)
+        return self._extract_sent_message(resp, peer_id=input_peer)
 
     async def edit_rich_message(
         self,
