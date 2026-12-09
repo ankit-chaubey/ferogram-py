@@ -22,6 +22,7 @@ from .chat import Chat
 from .entity import MessageEntity
 from .enums import ParseMode
 from .media import Audio, Document, Media, Photo, Sticker, Video, Voice, parse_media
+from .peer import Peer
 from .user import User
 
 _GROUP_LIMIT = 1_000_000_000
@@ -180,7 +181,7 @@ class Message:
         client = self._require_client()
         await client.pin_message(self.chat_id, self.id, notify=notify)
 
-    async def forward_to(self, peer: Any) -> None:
+    async def forward_to(self, peer: Peer) -> None:
         client = self._require_client()
         await client.forward_messages(peer, self.chat_id, [self.id])
 

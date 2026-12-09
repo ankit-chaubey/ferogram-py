@@ -85,6 +85,30 @@ asyncio.run(main())
 
 Credentials also work from env vars: `API_ID`, `API_HASH`, `BOT_TOKEN`.
 
+## A taste of the API
+
+Messages, chats, users and media are typed objects, and filters combine with `&`, `|` and `~`. The original
+Telegram object is always available as `.raw`.
+
+```python
+from ferogram import Client, filters
+
+app = Client("mybot", bot_token="123:TOKEN")
+
+@app.on_message(filters.private & filters.photo)
+async def save(client, message):
+    path = await message.download("photo.jpg")
+    await message.reply(f"Saved {message.photo.width}x{message.photo.height} photo to {path}")
+
+@app.on_message(filters.command("where"))
+async def where(client, message):
+    await message.reply(f"This is a {message.chat.type} chat, id {message.chat_id}")
+
+app.run()
+```
+
+More in [`examples/`](./examples).
+
 ## Logging
 
 ```python

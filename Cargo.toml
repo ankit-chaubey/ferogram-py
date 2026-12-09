@@ -1,6 +1,6 @@
 [package]
 name            = "ferogram-py"
-version         = "0.5.5-beta.7"
+version         = "0.5.5-beta.8"
 edition         = "2024"
 description     = "Elegant, modern and asynchronous Telegram MTProto API framework in Python for users and bots, powered by Rust."
 documentation   = "https://python.ferogram.dev"

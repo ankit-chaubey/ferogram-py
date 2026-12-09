@@ -9,7 +9,9 @@ All client methods are async unless marked otherwise.
 
 ```python
 from ferogram import Client, filters
-from ferogram import ChatAction
+from ferogram import ChatAction, ChatType, ParseMode, Peer
+from ferogram import Photo, Document, Video, Audio, Voice, Sticker, MessageEntity
+from ferogram import BadRequest, FloodWait, RpcError, retry_flood
 from ferogram import InlineArticle, InlinePhoto, InlineDocument, InlineMessageId
 from ferogram import PrivacyKey, PrivacyRule
 from ferogram import InlineButton, InlineKeyboard, ReplyButton, ReplyKeyboard
@@ -144,6 +146,11 @@ async def handler(client, update):
     ...
 ```
 
+What a handler receives:
+
+- `on_message` and `on_edited_message` get a `Message`
+- every other decorator gets its own update class (`CallbackQuery`, `InlineQuery`, `UserStatus`, `ChatActionUpdate`, `ParticipantUpdate`, `JoinRequest`, `MessageReaction`, `PollVote`, `BotStopped`, `ShippingQuery`, `PreCheckoutQuery`, `ChatBoost`, `MessageDeletion`, `InlineSend`, `RawUpdate`). They all keep the original TL object in `.raw`
+
 Group ordering:
 
 - lower group numbers run first
@@ -177,14 +184,18 @@ from ferogram import filters
 
 | Filter | Matches |
 |---|---|
-| `filters.all` | every update |
+| `filters.all_updates` | every update |
 | `filters.private` | private chat messages |
 | `filters.group` | group messages |
 | `filters.channel` | channel posts |
 | `filters.text` | messages with text |
 | `filters.photo` | messages with a photo |
-| `filters.document` | messages with a document |
-| `filters.media` | any media |
+| `filters.document` | messages with a plain document |
+| `filters.video` | messages with a video |
+| `filters.audio` | messages with audio |
+| `filters.voice` | voice messages |
+| `filters.sticker` | stickers |
+| `filters.media` | any media, including kinds with no typed class such as locations |
 | `filters.outgoing` | sent by you |
 | `filters.incoming` | not sent by you |
 | `filters.mentioned` | messages mentioning you |
@@ -236,21 +247,34 @@ filters.inline(r"^cat")
 ```python
 filters.online
 filters.offline
-filters.status("online")
-filters.action("typing")
+filters.status("recently")            # "online", "offline", "recently", "last_week", "last_month", "empty"
+filters.action("upload_photo")        # any ChatAction value
 filters.typing
 filters.reaction("👍", "❤️")
-filters.participant_status("member", "admin")
-filters.constructor(0x12345678)
-filters.update_type("UpdateNewMessage")
+filters.participant_action("joined", "left")   # "joined", "left", "promoted", "banned", "updated"
+filters.poll_option(b"\x00")
+filters.update_type("updateReadHistoryInbox")  # RawUpdate.type
 ```
 
 ### Composition
 
+Filters are objects that combine with operators:
+
 ```python
-filters.AND(filters.private, filters.text)
-filters.OR(filters.photo, filters.document)
-filters.NOT(filters.outgoing)
+filters.private & filters.text
+filters.photo | filters.document
+~filters.outgoing
+filters.group & ~filters.bot & filters.command("ban")
+```
+
+`filters.AND(...)`, `filters.OR(...)` and `filters.NOT(...)` still work. A plain function or lambda can be mixed in
+with the operators, and a filter can be `async`:
+
+```python
+async def is_admin(message):
+    ...
+
+only_admins = filters.group & filters.create(is_admin)
 ```
 
 ## Messaging
@@ -281,22 +305,42 @@ await client.translate_messages(peer, [msg_id], to_lang="en")
 await client.get_web_page_preview(text)
 ```
 
-`send_message` supports `parse_mode="html"` and `parse_mode="markdown"` in addition to plain text.
+`parse_mode` takes a `ParseMode` (`ParseMode.HTML`, `ParseMode.MARKDOWN`) or the strings `"html"`, `"markdown"` and `"md"`. An unknown mode raises `ValueError`. `send_message` returns the sent `Message`.
 
-### Message object fields
+### Message objects
 
-The current Python `Message` dataclass exposes:
+`Message` is what `on_message` handlers receive and what the message methods return.
 
-`id`, `text`, `sender_id`, `peer_id`, `date`, `edit_date`, `reply_to_msg_id`, `forward_from_id`, `media`, `entities`, `views`, `via_bot_id`, `grouped_id`, `out`, `mentioned`, `silent`, `pinned`, `chat_id`
+Fields: `id`, `text`, `chat_id`, `sender_id`, `date`, `edit_date`, `reply_to_message_id`, `forward_from_id`, `media`, `entities`, `views`, `via_bot_id`, `grouped_id`, `out`, `mentioned`, `silent`, `pinned`, `raw`
 
-Notes:
+Properties:
 
-- `chat_id` is derived from `peer_id`
-- fields such as `has_photo`, `has_document`, `reply_count`, and `post_author` are not part of the current Python dataclass
+- `chat` is a `Chat`. It has the real title once the chat has been seen, and the right `type` either way
+- `from_user` is a `User`, or `None` if the sender is not known yet. `await message.get_sender()` fetches it
+- `args` is the text after the command: `"fr"` for `/translate fr`
+- `caption` is the text when the message has media, otherwise `None`
+- `has_media` is true for any media. `photo`, `document`, `video`, `audio`, `voice` and `sticker` return the typed object or `None`
+- `entities` is a list of `MessageEntity` (`type`, `offset`, `length`, `url`, `user_id`, `language`, `custom_emoji_id`)
 
-### Message helper methods
+Methods (all `async`):
 
-The current public Python layer does not expose convenience methods such as `message.reply()` or `message.edit()` in the dataclass itself. Use the client methods above.
+```python
+await message.reply(text, parse_mode=None, reply_markup=None)    # reply to this message
+await message.respond(text, parse_mode=None, reply_markup=None)  # send to the same chat
+await message.edit(new_text, parse_mode=None)
+await message.delete(revoke=True)
+await message.react("👍")
+await message.pin(notify=False)
+await message.forward_to(peer)
+await message.reply_photo(path, caption="", parse_mode=None)
+await message.reply_document(path, caption="", mime_type=None, parse_mode=None)
+await message.download(path, on_progress=None, handle=None, quality="original")
+await message.get_reply_message()
+await message.get_sender()
+await message.get_chat()
+```
+
+The original TL object is in `message.raw` for anything not modelled yet.
 
 ## Keyboards
 
@@ -374,24 +418,23 @@ await client.send_audio(peer, path, caption="")
 await client.send_video(peer, path, caption="")
 await client.send_voice(peer, path, caption="")
 await client.send_sticker(peer, path)
-await client.upload_file(path)
+await client.upload_file(path, on_progress=None, handle=None)
 await client.upload_media(peer, path)
-await client.download_media(peer, msg_id, path)
-await client.download_with_progress(peer, msg_id, path, on_progress=None)
-await client.upload_with_progress(path, on_progress=None)
+await client.download_media(peer, msg_id, path, on_progress=None, handle=None, quality="original")
 await client.edit_chat_photo(peer, path)
 await client.delete_profile_photos()
 await client.get_profile_photos(peer, limit=100)
 await client.get_chat_photos(peer, limit=100)
 ```
 
-Important current behavior:
+Notes:
 
-- `send_photo`, `send_document`, `send_file`, `send_audio`, `send_video`, `send_voice`, and `send_sticker` take filesystem paths
+- `send_photo`, `send_document`, `send_file`, `send_audio`, `send_video`, `send_voice` and `send_sticker` take filesystem paths and return the sent `Message`
 - `send_file` is an alias of `send_document`
+- `upload_file` returns the raw `inputFile` for use with `client.raw` calls
 - `upload_media` returns the sent message id when it can extract one
-- `upload_with_progress` currently returns the uploaded file id as a string
-- `download_with_progress` and `upload_with_progress` accept `on_progress` for compatibility, but the callback is not wired in the current Python implementation
+- `upload_file` and `download_media` take `on_progress(bytes_done, total_bytes)`, called once per second and once at the end, and `handle=TransferHandle()` to pause, resume or cancel
+- `download_media` takes `quality="original"`, `"highest"` or `"lowest"` for media with alternates
 
 ## Polls
 
@@ -408,16 +451,14 @@ await client.send_poll(
 await client.send_vote(peer, msg_id, options=[b"\x00"])
 await client.get_poll_votes(peer, msg_id, limit=100)
 await client.get_poll_results(peer, msg_id, poll_hash=0)
-await client.poll_results(peer, msg_id)
 await client.get_poll_stats(peer, msg_id)
 ```
 
-Current return behavior:
+Return values:
 
 - `get_poll_votes` returns `list[tuple[int, bytes]]`
-- `get_poll_results` performs the RPC and does not currently return a parsed result
-- `poll_results` is an alias for `get_poll_stats`
-- `get_poll_stats` currently returns a stringified result from the stats RPC
+- `get_poll_results` returns `PollResults` (`poll_id`, `total_voters`, `answers` of `PollAnswer(option, voters, chosen, correct)`), or `None`
+- `get_poll_stats` returns a stringified result from the stats RPC
 
 ## Inline bots
 
@@ -627,9 +668,10 @@ Privacy rules:
 
 ```python
 await client.is_authorized()
-await client.request_login_code(phone)
-await client.sign_in(phone, code, code_hash, password=None)
-await client.check_password(pw_info, password)
+await client.request_login_code(phone)          # -> SentCode
+await client.resend_code(sent_code)             # -> SentCode (next delivery method)
+await client.sign_in(sent_code, code)           # -> PasswordInfo if 2FA is needed, else None
+await client.check_password(password_info, password)
 await client.bot_sign_in(token)
 await client.login_bot(token)
 await client.sign_out()
@@ -642,7 +684,7 @@ await client.terminate_session(hash)
 `sign_out()` captures a `future_auth_token` when Telegram provides one, and
 `request_login_code()` replays it automatically on the next login. When
 that succeeds, Telegram authorizes the session immediately, no code entry
-needed - check for `"_": "auth.sentCodeSuccess"` on the returned dict.
+needed - check `sent_code.authorized` on the returned `SentCode`.
 
 ## Bot management
 
@@ -696,6 +738,61 @@ await client.warm_peer_cache_from_dialogs()
 ```
 
 `resolve_peer` and `resolve_username` return numeric peer identifiers.
+
+## Types
+
+Everything the friendly API returns is a typed object. The original TL object stays available as `.raw`.
+
+| Type | Main fields |
+|---|---|
+| `User` | `id`, `first_name`, `last_name`, `username`, `full_name`, `is_bot`, ... |
+| `UserFull` | `about`, `common_chats_count`, ... |
+| `Chat` | `id`, `title`, `username`, `type` (`ChatType`), `members_count`; `id` is the same id as `Message.chat_id` and what every method accepts |
+| `Dialog` | `chat`, `title`, `top_message_id`, `unread_count`, `pinned` |
+| `ChatMember` | `user_id`, `user`, `status` (`creator`, `admin`, `banned`, `member`), `rank` |
+| `Message` | see above |
+| `Photo`, `Document`, `Video`, `Audio`, `Voice`, `Sticker` | `id`, `size`, `file_name`, `mime_type`, plus `width`/`height`/`duration` where they apply |
+| `SentCode`, `PasswordInfo` | login flow: `phone_code_hash`, `type`, `next_type`, `authorized`; `hint`, `has_recovery` |
+
+Enums print as their value: `ChatType`, `ChatAction`, `ParseMode`, `SentCodeType`, `PrivacyKey`, `PrivacyRule`.
+
+Anything that takes a peer accepts a `Peer`: an id, a `@username` or link, a `User` or a `Chat`.
+
+### What the methods return
+
+| Methods | Return |
+|---|---|
+| `get_me`, `get_user`, `get_users_by_id`, `get_contacts` | `User` (`list[User]`) |
+| `get_user_full` | `UserFull` |
+| `get_dialogs` | `list[Dialog]` |
+| `get_message`, `get_messages_by_id`, `get_message_history`, `search_messages`, `search_global`, `get_pinned_message`, `get_scheduled_messages`, `get_reply_to_message` | `Message` (`list[Message]`) |
+| `get_chat_administrators`, `get_participants`, `get_participants_filtered` | `list[ChatMember]` |
+| `create_group`, `create_channel`, `migrate_chat`, `join_chat`, `join_invite_link`, `get_common_chats` | `Chat` (`list[Chat]`) |
+| `get_forum_topics`, `get_authorizations` | `list[ForumTopic]`, `list[Authorization]` |
+| `get_broadcast_stats`, `get_megagroup_stats`, `get_bot_info`, `get_notify_settings` | `BroadcastStats`, `MegagroupStats`, `BotInfo`, `NotifySettings` |
+| `send_message`, `send_photo`, `send_document`, `send_invoice`, `send_rich_message` | `Message` |
+| `invoke`, `resolve`, `upload_file`, `get_rich_message` | raw TL data (on purpose) |
+
+## Errors
+
+All API errors derive from `RpcError`, which has `.code`, `.name` and `.value`.
+
+```python
+from ferogram import BadRequest, FloodWait, RpcError, retry_flood
+from ferogram.errors import PeerIdInvalid, MessageNotModified, UserIsBlocked
+
+try:
+    await client.edit_message(peer, message_id, text)
+except MessageNotModified:
+    pass
+except FloodWait as e:
+    print(e.seconds)
+
+await retry_flood(lambda: client.send_message(peer, text))   # waits and retries on FloodWait
+```
+
+The classes follow the HTTP-style codes: `BadRequest` (400), `Unauthorized` (401), `Forbidden` (403),
+`NotAcceptable` (406), `ServerError` (500) and `FloodWait` (420).
 
 ## Raw API
 

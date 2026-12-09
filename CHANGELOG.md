@@ -1,48 +1,56 @@
-## Unreleased
+## 0.5.5b8 (09-12-2026)
 
-### Changed
-- Rust dependencies (`ferogram-mtsender`, `ferogram-session`, `ferogram-connect`, `ferogram-tl-types`, `ferogram-crypto`, `ferogram-msgbox`) pinned to ferogram commit d3016de (release v0.6.8, layer 236) instead of git rev 4d4b69a.
-- Layer upgrade to 236 (from 234). `schema/api.tl` is taken verbatim from that commit and `python/ferogram/raw/generated/` regenerated, so the Rust crates and the Python raw layer are both on layer 236.
-- `python/ferogram/raw/generated/` is no longer committed. `build.rs` generates it for `maturin develop` and wheels, and `make codegen` does it by hand. CI generates it before lint and tests. `test_codegen_up_to_date.py` is removed. `build.rs` now falls back to `python3`, `python` or `py` when no interpreter is configured (abi3 builds skipped codegen silently).
-- Breaking: the friendly API no longer exposes TL data. `types.py` is now a `types/` package and every type keeps the original TL object in `.raw` (was `_raw`).
-  - `Message`: `peer_id` is replaced by `chat_id`, `media` is a typed `Photo`/`Document`/`Video`/`Audio`/`Voice`/`Sticker` (or `None`), `entities` is a list of `MessageEntity`. New: `chat`, `from_user`, `caption`, `has_media`, `photo`, `document`, `video`, `audio`, `voice`, `sticker`.
-  - `Chat`: new `type` (`ChatType`), and `id` now uses the same ids as `Message.chat_id` and every method, so `chat.id` can be passed back as a peer. It also covers private chats (`get_chat` on a user).
-  - `Peer` alias (`int | str | User | Chat`) is used by the methods; `User` and `Chat` objects can be passed anywhere a peer is accepted.
-  - Filters: `photo` and `document` now match real messages, new `video`, `audio`, `voice`, `sticker`; `media` matches any media.
-  - The client keeps a bounded cache of the users and chats it sees, which feeds `message.chat` and `message.from_user`.
-- Breaking: updates no longer expose TL data either. `updates.py` is now an `updates/` package, every update derives from `Update` and keeps the original object in `.raw`.
-  - Chat ids on updates use the same ids as `Message.chat_id`: `MessageDeletion.chat_id`, `JoinRequest.chat_id`, `ParticipantUpdate.chat_id`, `ChatBoost.chat_id`, `MessageReaction.chat_id` (replacing `channel_id` and `peer`).
-  - `UserStatus.status` is a `UserStatus.Status` enum with `until`. `ChatAction` updates are now `ChatActionUpdate` with `chat_id`, `user_id` and a `ChatAction` enum.
-  - `ParticipantUpdate` has an `action` enum (`JOINED`, `LEFT`, `PROMOTED`, `BANNED`, `UPDATED`), `old_member` and `new_member` (`ChatMember`) and `invite_link`.
-  - `MessageReaction` has `message_id`, `actor_id`, `old_reactions` and `new_reactions` as emoji strings. `PollVote` has `user_id` and the real `options`.
-  - `CallbackQuery.inline_message_id` and `InlineSend.inline_message_id` are `InlineMessageId`. `InlineQuery` has `chat_type` and `location`. `ShippingQuery.shipping_address` is a `ShippingAddress`. `ChatBoost` has typed fields.
-- `ParseMode` enum (`MARKDOWN`, `HTML`). Strings still work, `"md"` and `"markdown"` are accepted in any case, and an unknown mode now raises `ValueError`.
-- Errors: `BadRequest`, `Unauthorized`, `Forbidden`, `NotAcceptable` and `ServerError` derive from `RpcError`, with specific classes such as `PeerIdInvalid`, `MessageNotModified` and `UserIsBlocked` in `ferogram.errors`. `retry_flood(call)` retries on `FloodWait`.
-- Filters: `participant_status` is now `participant_action`, `vote_position` is now `poll_option`, `constructor` is removed, and `update_type` compares `RawUpdate.type`. These filters read attributes the updates never had before.
-- `examples/update_handlers.py` uses the new update fields.
-- `client.py`, `methods/media.py` and `methods/messages.py` are split into packages (`client/`, `methods/media/`, `methods/messages/`) with the same `Client` and `MediaMethods` / `MessageMethods` classes, so imports and behaviour are unchanged. No source file passes 300 lines in these three areas.
-- Breaking: `upload_with_progress` and `download_with_progress` are gone. `upload_file` and `download_media` take `on_progress=` (called once per second and once at the end) and `handle=` directly. `download_media` takes a `Peer`.
-- New: `Message.download(path, on_progress=..., handle=..., quality=...)`.
-- The four copies of the parse-mode block in `send_message`, `edit_message`, `send_photo` and `send_document` share one `_parse_text` helper.
-- New `examples/transfer.py`.
-- The remaining large modules are split, with the same public names: `raw/tl.py` is now `raw/tl/` (wire, coerce, encode, classes, decode, entities_html, entities_markdown), `raw/proxy.py` gave `raw/peer_cache.py` and `raw/resolve.py`, `_internal.py` gave `_wire.py` and `_inline.py`, `rich.py` is now `rich/`, `methods/chats.py` gave `methods/chat_photos.py`, and `transfer.py` gave `quality.py`. No file in `python/ferogram` is over 300 lines except the generated code.
-- `ferogram.client` only exports its public names (`Client`, `StopPropagation`, `ContinuePropagation`, `TransferHandle`, `TransferLimits`, `TransferCancelled`, `SignInCodeInvalid`, `available_qualities`); the private helpers that used to be reachable there are imported from `ferogram._internal`, `ferogram._wire` and `ferogram._inline`.
-- Removed empty `if TYPE_CHECKING: pass` blocks and moved function-level imports to the top where no import cycle needs them.
-- Breaking: the read methods now return typed objects instead of TL dicts. `get_me`, `get_user`, `get_users_by_id` and `get_contacts` give `User`, `get_user_full` gives `UserFull`, `get_dialogs` gives `Dialog` (with `chat` and `title` in place of `peer`), the message methods (`get_message`, `get_messages_by_id`, `get_message_history`, `search_messages`, `search_global`, `get_pinned_message`, `get_scheduled_messages`, `get_reply_to_message`, `get_discussion_message`) give `Message` bound to the client, and `get_chat_administrators`, `get_participants` and `get_participants_filtered` give `ChatMember` with `user` and `status`. This corrects the earlier note that the friendly API no longer exposes TL data.
-- The rest of the methods return typed objects too:
-  - login: `request_login_code` and `resend_code` give `SentCode` (with a `SentCodeType` for `type` and `next_type`, and `authorized`), `sign_in` gives `PasswordInfo` when 2FA is needed, and `get_authorizations` gives `Authorization`.
-  - chats: `create_group`, `create_channel`, `migrate_chat`, `join_chat` and `join_invite_link` give the `Chat`, `get_common_chats` gives `Chat`, `get_forum_topics` gives `ForumTopic`, and the stats methods give `BroadcastStats` and `MegagroupStats`.
-  - other: `get_notify_settings` gives `NotifySettings`, `get_bot_info` gives `BotInfo`, `open_mini_app` gives the URL string, `get_poll_results` gives `PollResults` (or `None`), and `send_invoice` and `send_rich_message` give `Message`.
-- `poll_results` is removed; it was the same as `get_poll_results`.
-- Still raw on purpose: `invoke`, `resolve` (the InputPeer), `upload_file` (the inputFile to pass to raw calls) and `get_rich_message`.
-- Fix: `get_message` and `get_messages_by_id` always used `channels.getMessages`, which only works for channels. Private chats and basic groups now use `messages.getMessages`, which also fixes `download_media`, `Message.download` and `Message.get_reply_message` there.
-- `Message.reply_to_msg_id` is now `Message.reply_to_message_id`, and `Message.args` gives the text after the command (`"fr"` for `/translate fr`).
-- String enums (`ChatType`, `ChatAction`, `ParseMode`, `ChatMember.Status`, ...) print as their value, so `f"{chat.type}"` gives `private`.
-- `peer` arguments are annotated `Peer` in every method.
-- All examples rewritten against the final API, one idea each. Each one was checked by importing it and registering its handlers.
-- `filters` is now a package (`base`, `message`, `events`). Filters are `Filter` objects that combine with `&`, `|` and `~`, can be async, and plain callables still work. `filters.create(fn)` builds custom ones, and `and_`/`or_`/`not_` and `AND`/`OR`/`NOT` are kept. Dispatch awaits async filters.
-- `channels.joinChannel` gained the optional `for_news` flag. `dialog` and `peerSettings` gained `spam`, `userFull` gained `bot_profile_widget` (new constructor id), `starGift` gained `new`, `messages.sponsoredMessages` gained `first_after_posts` (new constructor id), and `inputMessageReadMetric` gained recommendation and surface fields (new constructor id).
-- New raw types and methods: bot profile widgets (`bots.setBotSettings`, `bots.getProfileWidgetQueryAnswer`, `bots.editProfileWidgetData`, `bots.editProfileWidgetChatData`, `bots.getProfileWidgetPublicData`, `updateBotProfileWidget*`), the `feed.*` namespace (`feed.getFeed`, `readFeed`, `getForYou`, interest categories, `likePost`, `dislikePost`, `getSponsoredMessages`, `updateReadFeed`), wallet staking (`wallet.getStakingInfo`, `stake`, `unstake`), `messages.reportFeedEvents`, `messages.reportNotSpam`, `messages.getVoipModels`, `channels.editChannelNews` and `payments.getResaleStarGiftsMerged`.
+A breaking release: the friendly API no longer hands out TL data. Types, updates and method results are typed objects, and the original TL object stays available as `.raw`. See "Migrating from 0.5.5b7" at the end of this section.
+
+### Breaking
+- `Message`: `peer_id` is replaced by `chat_id`, `reply_to_msg_id` by `reply_to_message_id`, `media` is a typed `Photo`, `Document`, `Video`, `Audio`, `Voice` or `Sticker` (or `None`), and `entities` is a list of `MessageEntity`. `_raw` is now `raw` on every type.
+- `Chat.id` uses the same ids as `Message.chat_id` and every method, so it can be passed back as a peer. `Chat` has a `type` (`ChatType`) and also covers private chats. `Dialog` has `chat` and `title` in place of `peer`.
+- Updates derive from `Update` and keep the original object in `.raw`. Chat ids use the `Message.chat_id` form (`MessageDeletion`, `JoinRequest`, `ParticipantUpdate`, `ChatBoost` and `MessageReaction` have `chat_id` instead of `channel_id` or `peer`). `UserStatus.status`, `ParticipantUpdate.action` and the `ChatAction` of `ChatActionUpdate` (was the `ChatAction` update) are enums. `MessageReaction` has `message_id`, `actor_id` and emoji strings. `CallbackQuery.inline_message_id` is an `InlineMessageId`, `InlineQuery` has `chat_type` and `location`, `ShippingQuery.shipping_address` is a `ShippingAddress`.
+- The read methods return typed objects:
+  - `User`: `get_me`, `get_user`, `get_users_by_id`, `get_contacts`. `UserFull`: `get_user_full`. `Dialog`: `get_dialogs`.
+  - `Message` (bound to the client): `get_message`, `get_messages_by_id`, `get_message_history`, `search_messages`, `search_global`, `get_pinned_message`, `get_scheduled_messages`, `get_reply_to_message`, `get_discussion_message`.
+  - `ChatMember` (with `user` and `status`): `get_chat_administrators`, `get_participants`, `get_participants_filtered`.
+  - `SentCode` (`request_login_code`, `resend_code`), `PasswordInfo` (`sign_in`), `Authorization` (`get_authorizations`).
+  - `Chat`: `create_group`, `create_channel`, `migrate_chat`, `join_chat`, `join_invite_link`, `get_common_chats`. `ForumTopic`, `BroadcastStats`, `MegagroupStats`, `NotifySettings`, `BotInfo`, `PollResults` for `get_forum_topics`, the stats methods, `get_notify_settings`, `get_bot_info`, `get_poll_results`.
+  - `Message`: `send_invoice`, `send_rich_message`. A URL string: `open_mini_app`.
+  - Still raw on purpose: `invoke`, `resolve` (the InputPeer), `upload_file` (the inputFile to pass to raw calls), `get_rich_message`.
+- `upload_with_progress` and `download_with_progress` are gone: `upload_file` and `download_media` take `on_progress=` and `handle=`. `poll_results` is removed (same as `get_poll_results`).
+- `ParseMode` is an enum. Strings still work, but an unknown mode raises `ValueError` instead of being ignored.
+- Filters: `participant_status` is now `participant_action`, `vote_position` is now `poll_option`, `constructor` is removed.
+- `ferogram.client` only exports its public names. Private helpers moved to `ferogram._internal`, `ferogram._wire` and `ferogram._inline`.
+
+### Added
+- Layer 236 (from 234) and the ferogram v0.6.8 crates. New raw types and methods: bot profile widgets (`bots.setBotSettings` and the `getProfileWidget*`, `editProfileWidget*` methods, `updateBotProfileWidget*`), the `feed.*` namespace, wallet staking, `messages.reportFeedEvents`, `messages.reportNotSpam`, `messages.getVoipModels`, `channels.editChannelNews`, `payments.getResaleStarGiftsMerged`, and the optional `for_news` flag on `channels.joinChannel`.
+- Filters are `Filter` objects that combine with `&`, `|` and `~`, can be async, and plain callables still work. `filters.create(fn)` builds custom ones. New `video`, `audio`, `voice` and `sticker` filters.
+- `Message`: `chat`, `from_user`, `caption`, `args` (the text after the command), `has_media`, `photo`, `document`, `video`, `audio`, `voice`, `sticker` and `download(path, on_progress=..., handle=..., quality=...)`. The client keeps a bounded cache of the users and chats it sees to fill `chat` and `from_user`.
+- `Peer` (`int | str | User | Chat`) is accepted by every method. String enums print as their value, so `f"{chat.type}"` gives `private`.
+- Error classes under `RpcError`: `BadRequest`, `Unauthorized`, `Forbidden`, `NotAcceptable`, `ServerError`, and specific ones such as `PeerIdInvalid`, `MessageNotModified` and `UserIsBlocked` in `ferogram.errors`. `retry_flood(call)` retries on `FloodWait`.
+- All examples are rewritten against the new API, and `examples/transfer.py` is new.
+
+### Fixed
+- `get_message` and `get_messages_by_id` always used `channels.getMessages`, which only works for channels. Private chats and basic groups now use `messages.getMessages`, which also fixes `download_media`, `Message.download` and `Message.get_reply_message` there.
+- Several filters read attributes that the messages and updates never had, so they never matched: `photo`, `document`, `participant_status`, `status`, `reaction`, `update_type`. `PollVote.options` was always empty.
+- `build.rs` silently skipped the TL code generation for abi3 builds that had no configured Python interpreter. It now falls back to `python3`, `python` or `py`.
+
+### Internal
+- `python/ferogram/raw/generated/` is no longer committed. `build.rs` generates it for `maturin develop` and wheels, `make codegen` does it by hand, and `tests/conftest.py` generates it when it is missing.
+- The Rust crates are pinned to ferogram commit d3016de (release v0.6.8).
+- Every hand-written file in `python/ferogram` is at most 300 lines: `client`, `methods/media`, `methods/messages`, `types`, `updates`, `filters`, `rich` and `raw/tl` are packages, and `raw/proxy.py`, `_internal.py`, `transfer.py` and `methods/chats.py` gave new modules. Imports of the public names are unchanged.
+
+### Migrating from 0.5.5b7
+
+| Before | Now |
+|---|---|
+| `message.peer_id["user_id"]` | `message.chat_id`, or `message.chat` |
+| `message.media["_"] == "messageMediaPhoto"` | `message.photo is not None` |
+| `message.entities[0]["offset"]` | `message.entities[0].offset` |
+| `message.reply_to_msg_id` | `message.reply_to_message_id` |
+| `message._raw`, `chat._raw`, `update._raw` | `.raw` |
+| `me["first_name"]` from `get_me()` | `me.first_name` |
+| `event.channel_id` on deletions and joins | `event.chat_id` |
+| `await app.download_with_progress(...)` | `await app.download_media(..., on_progress=cb)` |
+| `participant_status("joined")` | `participant_action("joined")` |
+| `parse_mode="md"` | still works, or `ParseMode.MARKDOWN` |
 
 ## 0.5.5b7 (24-11-2026)
 
