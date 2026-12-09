@@ -12,13 +12,11 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-# Rich messages: headings, lists, tables and code from Markdown or HTML.
-
 import asyncio
 
 from ferogram import Client
 
-app = Client("bot", bot_token="123:TOKEN")
+app = Client("bot", api_id=12345, api_hash="your_api_hash", bot_token="123:TOKEN")
 CHAT = "@your_chat"
 
 MARKDOWN = """

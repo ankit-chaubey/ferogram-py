@@ -1,7 +1,7 @@
 # Examples
 
-Each file is a short runnable script. Set `API_ID` and `API_HASH`, and put your bot token in the
-`Client(...)` call at the top of the bot examples before running them.
+Each file is a short runnable script. Put your `api_id` and `api_hash` (from my.telegram.org) in the
+`Client(...)` call at the top, and your bot token in the bot examples, before running them.
 
 ## Bots
 

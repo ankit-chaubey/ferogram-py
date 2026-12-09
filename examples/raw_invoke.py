@@ -19,7 +19,7 @@ import asyncio
 
 from ferogram import Client
 
-app = Client("me")
+app = Client("me", api_id=12345, api_hash="your_api_hash")
 
 
 async def main():

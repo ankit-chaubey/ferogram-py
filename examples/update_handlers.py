@@ -12,29 +12,24 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-"""Demonstrates all update handler types and the logging module."""
-import ferogram
-import ferogram.logging as fero_log
-from ferogram import filters
+from ferogram import Client, filters
 
-fero_log.setup()  # optional: enables debug/info output to stderr
-
-app = ferogram.Client(session="demo")  # set API_ID / API_HASH / BOT_TOKEN env vars
+app = Client("demo", api_id=12345, api_hash="your_api_hash")
 
 
 @app.on_message(filters.command("start"))
-async def start(client, msg):
-    await msg.reply("Hello!")
+async def start(client, message):
+    await message.reply("Hello!")
 
 
 @app.on_message(filters.command("react"))
-async def react_demo(client, msg):
-    await client.send_reaction(str(msg.chat_id), msg.id, "👍")
+async def react(client, message):
+    await message.react("\U0001f44d")
 
 
 @app.on_edited_message(filters.text)
-async def on_edit(client, msg):
-    print(f"message {msg.id} was edited: {msg.text!r}")
+async def on_edit(client, message):
+    print(f"message {message.id} was edited: {message.text!r}")
 
 
 @app.on_message_deleted()

@@ -12,11 +12,9 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-# Group tools: forum topics, translation and polls.
-
 from ferogram import Client, filters
 
-app = Client("bot", bot_token="123:TOKEN")
+app = Client("bot", api_id=12345, api_hash="your_api_hash", bot_token="123:TOKEN")
 
 
 @app.on_message(filters.command("newtopic"))

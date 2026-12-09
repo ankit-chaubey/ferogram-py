@@ -12,13 +12,11 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
-# Send, edit and delete messages, formatted text, and list recent chats.
-
 import asyncio
 
 from ferogram import Client, ParseMode
 
-app = Client("me")
+app = Client("me", api_id=12345, api_hash="your_api_hash")
 
 
 async def main():
