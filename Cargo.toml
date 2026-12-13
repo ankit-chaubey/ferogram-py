@@ -15,12 +15,12 @@ name            = "_ferogram"
 crate-type      = ["cdylib"]
 
 [dependencies]
-ferogram-mtsender   = { git = "https://github.com/ankit-chaubey/ferogram", rev = "d3016dede4b9ab0492f41bad2fdd27fb34de0389" }
-ferogram-session    = { git = "https://github.com/ankit-chaubey/ferogram", rev = "d3016dede4b9ab0492f41bad2fdd27fb34de0389", features = ["sqlite-session"] }
-ferogram-connect    = { git = "https://github.com/ankit-chaubey/ferogram", rev = "d3016dede4b9ab0492f41bad2fdd27fb34de0389", features = ["socks5"] }
-ferogram-tl-types   = { git = "https://github.com/ankit-chaubey/ferogram", rev = "d3016dede4b9ab0492f41bad2fdd27fb34de0389" }
-ferogram-crypto     = { git = "https://github.com/ankit-chaubey/ferogram", rev = "d3016dede4b9ab0492f41bad2fdd27fb34de0389" }
-ferogram-msgbox     = { git = "https://github.com/ankit-chaubey/ferogram", rev = "d3016dede4b9ab0492f41bad2fdd27fb34de0389" }
+ferogram-mtsender   = { git = "https://github.com/ankit-chaubey/ferogram", rev = "fac35103fde18ee506a2e1ae573f0001dfc9adbf" }
+ferogram-session    = { git = "https://github.com/ankit-chaubey/ferogram", rev = "fac35103fde18ee506a2e1ae573f0001dfc9adbf", features = ["sqlite-session"] }
+ferogram-connect    = { git = "https://github.com/ankit-chaubey/ferogram", rev = "fac35103fde18ee506a2e1ae573f0001dfc9adbf", features = ["socks5"] }
+ferogram-tl-types   = { git = "https://github.com/ankit-chaubey/ferogram", rev = "fac35103fde18ee506a2e1ae573f0001dfc9adbf" }
+ferogram-crypto     = { git = "https://github.com/ankit-chaubey/ferogram", rev = "fac35103fde18ee506a2e1ae573f0001dfc9adbf" }
+ferogram-msgbox     = { git = "https://github.com/ankit-chaubey/ferogram", rev = "fac35103fde18ee506a2e1ae573f0001dfc9adbf" }
 getrandom           = "0.4"
 base64              = "0.23"
 pyo3                = { version = "0.29", features = ["extension-module", "abi3-py310"] }

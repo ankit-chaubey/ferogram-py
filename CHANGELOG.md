@@ -1,3 +1,16 @@
+## Unreleased
+
+### Changed
+- Layer 237 (from 236) and the ferogram crates at commit fac3510 (0.6.9 development). The Rust side and `schema/api.tl` are on the same layer.
+- `feed.feedMessages` and `feed.feedMessagesNotModified` carry the new `settings` field (`FeedSettings`), so their constructor IDs changed. `feed.getFeed` changed too. Check any raw call or handler that builds or reads them.
+- `authorization` has the new `sim_bind_primary` flag.
+
+### Added
+- SIM binding: `account.requestSimBind`, `confirmSimBind`, `requestSimBindOutbound`, `confirmSimBindOutbound`, `getSimBindState`, `reportSimState`, `reportSimBindDiagnostics`, the `account.simBindState` and `account.simBindChallenge` types, the `inputSimInfo` and `inputSimBindDiagnostic*` types, and the `updateSimBindState` update.
+- Feed: `feed.getSettings`, `setSelectedTab`, `setExpandedView`, `setForYouSettings`, `translatePosts`, `getHiddenChannels`, `setChannelHidden`, the `feedSettings` and `feedSourcesSettings` types, `inputFeedPost`, `inputFeedPostText`, `feed.hiddenChannel(s)`, and the `updateForYouSettings` update.
+
+---
+
 ## 0.5.5b8 (09-12-2026)
 
 A breaking release: the friendly API no longer hands out TL data. Types, updates and method results are typed objects, and the original TL object stays available as `.raw`. See "Migrating from 0.5.5b7" at the end of this section.
