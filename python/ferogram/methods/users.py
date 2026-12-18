@@ -32,6 +32,11 @@ class UserMethods:
     """Users, contacts, profile, privacy, notifications and peer resolution."""
 
     async def get_me(self) -> _User:
+        """Return the account this client is signed in as, as a `User`.
+
+        Also records your username, which `filters.command` uses to ignore commands
+        addressed to other bots (`/start@otherbot`). `start()` calls this for you.
+        """
         result = await self._rpc({"_": "users.getUsers", "id": [{"_": "inputUserSelf"}]})
         users = result if isinstance(result, list) else []
         me = users[0] if users else {}
@@ -61,6 +66,7 @@ class UserMethods:
         return _UserFull.from_tl(result if isinstance(result, dict) else {})
 
     async def get_user(self, user_id: int) -> _User | None:
+        """Fetch a user by ID, or None if Telegram doesn't return one."""
         found = await self.get_users_by_id([user_id])
         return found[0] if found else None
 

@@ -39,6 +39,21 @@ class MessageSendMethods:
                            clear_draft: bool = False,
                            effect: int | None = None,
                            invert_media: bool = False) -> Message:
+        """Send a text message and return it as a `Message`.
+
+        `text` is parsed with `parse_mode` (`"markdown"` or `"html"`). If you pass
+        none, the client's default is used, and with no default the text is sent as
+        is.
+
+        `reply_to` is the ID of the message to quote. `reply_markup` attaches a
+        keyboard such as `InlineKeyboard`. `no_webpage` (default True) turns off
+        the link preview, and `invert_media` shows the preview above the text.
+        `silent` sends without a notification. `schedule_date` is a Unix timestamp
+        that schedules the message. `send_as` sends on behalf of another peer, for
+        example a channel you own. `noforwards` blocks forwarding and saving.
+        `clear_draft` clears the draft in that chat. `effect` is the ID of a
+        message effect. `background` sets Telegram's background flag.
+        """
         plain, entities = self._parse_text(text, parse_mode)
         input_peer = await self._resolve_peer(peer)
         req: dict = {
@@ -74,12 +89,19 @@ class MessageSendMethods:
         return self._extract_sent_message(resp, text=plain, peer_id=input_peer)
 
     async def send_to_self(self, text: str) -> None:
+        """Send a text message to your Saved Messages."""
         await self.send_message("me", text)
 
     async def edit_message(self, peer: Peer, message_id: int, new_text: str, *,
                            parse_mode: ParseMode | str | None = None,
                            reply_markup=None,
                            no_webpage: bool = True) -> None:
+        """Edit the text of a message you sent.
+
+        `new_text` is parsed like in `send_message()`. Pass `reply_markup` to
+        change the keyboard and `no_webpage=False` to allow the link preview. Returns
+        None. Telegram rejects edits to messages you did not send.
+        """
         plain, entities = self._parse_text(new_text, parse_mode)
         input_peer = await self._resolve_peer(peer)
         req: dict = {
@@ -97,9 +119,18 @@ class MessageSendMethods:
         await self._rpc(req)
 
     async def delete_message(self, message_id: int, revoke: bool = True, *, peer: Peer = None) -> None:
+        """Delete one message. See `delete_messages()`."""
         await self.delete_messages([message_id], revoke, peer=peer)
 
     async def delete_messages(self, message_ids: list[int], revoke: bool = True, *, peer: Peer = None) -> None:
+        """Delete messages by ID.
+
+        Pass `peer` for messages in channels and supergroups. Without `peer` the IDs
+        are treated as private chat or basic group message IDs, which are shared
+        across all such chats. `revoke=True` (default) deletes the message for
+        everyone where Telegram allows it, and `revoke=False` removes it only for
+        you. Channel and supergroup messages are always deleted for everyone.
+        """
         if peer is not None:
             await self.delete_messages_in(peer, message_ids, revoke)
             return
@@ -144,6 +175,13 @@ class MessageSendMethods:
                                background: bool = False,
                                schedule_date: int | None = None,
                                send_as: Any = None) -> None:
+        """Forward messages from `source` to `destination`.
+
+        `message_ids` are IDs in `source`. `drop_author=True` sends the messages
+        without the "Forwarded from" header, and `drop_media_captions` removes
+        captions. `silent`, `noforwards`, `schedule_date` and `send_as` work as in
+        `send_message()`. Returns None.
+        """
         from_peer = await self._resolve_peer(source)
         to_peer   = await self._resolve_peer(destination)
         req: dict = {
@@ -170,6 +208,9 @@ class MessageSendMethods:
         await self._rpc(req)
 
     async def send_dice(self, peer: Peer, emoticon: str = "🎲") -> None:
+        """Send an animated dice. `emoticon` picks the kind, for example `"🎲"`
+        (default), `"🎯"`, `"🏀"`, `"⚽"`, `"🎳"` or `"🎰"`. Returns None.
+        """
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.sendMedia",
@@ -180,6 +221,12 @@ class MessageSendMethods:
         })
 
     async def send_chat_action(self, peer: Peer, action: "ChatAction | str") -> None:
+        """Show a chat action such as "typing" to the other side.
+
+        `action` is a `ChatAction` or its string value, for example `"typing"`,
+        `"upload_photo"`, `"record_audio"` or `"cancel"`. Telegram clears the
+        indicator after a few seconds, so repeat the call during long work.
+        """
         input_peer = await self._resolve_peer(peer)
         action_str = str(action)
         action_map = {

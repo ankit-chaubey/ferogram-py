@@ -35,6 +35,13 @@ class SendMediaMethods:
     async def send_photo(self, peer: Peer, path: str, caption: str = "", *,
                          parse_mode: ParseMode | str | None = None,
                          reply_to: int | None = None) -> Message:
+        """Send a local image as a photo and return the `Message`.
+
+        `path` must be an existing file, otherwise `FileNotFoundError` is raised.
+        `caption` is parsed with `parse_mode` like message text. `reply_to` is the
+        ID of the message to quote. To keep the original file without Telegram's
+        compression use `send_document()`.
+        """
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         plain_cap, cap_entities = self._parse_text(caption, parse_mode)
@@ -56,6 +63,9 @@ class SendMediaMethods:
 
     async def send_file(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
                         parse_mode: ParseMode | str | None = None) -> Message:
+        """Send a local file as a document. Same as `send_document()` without
+        `reply_to`, `attributes` and `thumb`.
+        """
         return await self.send_document(peer, path, caption, mime_type, parse_mode=parse_mode)
 
     async def send_document(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
@@ -63,6 +73,12 @@ class SendMediaMethods:
                              reply_to: int | None = None,
                              attributes: list | None = None,
                              thumb: str | None = None) -> Message:
+        """Send a local file as a document and return the `Message`.
+
+        `mime_type` defaults to `application/octet-stream`. `attributes` is an
+        optional list of TL document attributes and `thumb` a path to a thumbnail
+        image. `caption`, `parse_mode` and `reply_to` work as in `send_photo()`.
+        """
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         plain_cap, cap_entities = self._parse_text(caption, parse_mode)
@@ -98,6 +114,12 @@ class SendMediaMethods:
     async def send_audio(self, peer: Peer, path: str, caption: str = "", *,
                          title: str | None = None, performer: str | None = None,
                          duration: int | None = None, thumb: str | None = None) -> Message:
+        """Send an audio file as a music track and return the `Message`.
+
+        `title`, `performer` and `duration` (seconds) are filled in from the file's
+        tags when you leave them out and the optional `mutagen` package is
+        installed. `thumb` is a path to a cover image.
+        """
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         attr = await asyncio.to_thread(audio_attr, path, title, performer, duration)
@@ -107,16 +129,19 @@ class SendMediaMethods:
         )
 
     async def send_video(self, peer: Peer, path: str, caption: str = "") -> Message:
+        """Send a local video file and return the `Message`."""
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         return await self.send_document(peer, path, caption, _VIDEO_MIME)
 
     async def send_voice(self, peer: Peer, path: str, caption: str = "") -> Message:
+        """Send a local audio file as a voice message and return the `Message`."""
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         return await self.send_document(peer, path, caption, _VOICE_MIME)
 
     async def send_sticker(self, peer: Peer, path: str) -> Message:
+        """Send a local sticker file and return the `Message`."""
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         return await self.send_document(peer, path, "", _STICKER_MIME)

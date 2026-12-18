@@ -41,6 +41,16 @@ class LifecycleMixin:
         password: str | None = None,
         session_string: str | None = None,
     ) -> "Client":
+        """Connect to Telegram, sign in if needed, and return the client.
+
+        Does nothing if the client is already connected. On a new session a bot is
+        signed in with `bot_token`, and a user account goes through the interactive
+        login (phone, code, and the 2FA password if one is set). An existing
+        session is reused without asking anything.
+
+        `phone`, `bot_token`, `password` and `session_string` override the values
+        given to the constructor for this call.
+        """
         if self._conn is not None:
             return self
 
@@ -129,6 +139,12 @@ class LifecycleMixin:
             self._log.info("disconnected")
 
     async def run_until_disconnected(self) -> None:
+        """Start the client if needed and process updates until interrupted.
+
+        Handlers run while this is awaited. Use it from async code, usually after
+        `await app.start()`. It returns on Ctrl+C or when the task is cancelled. It
+        does not disconnect; call `stop()` or use `async with app` for that.
+        """
         await self.start()
         self._frame_pump_task = asyncio.create_task(self._run_frame_pump())
         try:
@@ -151,6 +167,13 @@ class LifecycleMixin:
                 await self._flush_update_state()
 
     def run(self) -> None:
+        """Run the client until Ctrl+C. Blocking, for simple scripts and bots::
+
+            app.run()
+
+        This wraps `run_until_disconnected()` in `asyncio.run`. Inside an existing
+        event loop use `await app.start()` and `await app.run_until_disconnected()`.
+        """
         try:
             asyncio.run(self.run_until_disconnected())
         except KeyboardInterrupt:

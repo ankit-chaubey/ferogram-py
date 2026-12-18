@@ -73,6 +73,79 @@ from .update_loops import UpdateLoopMixin
 
 
 class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, EntityMixin, PersistenceMixin, LifecycleMixin, AuthMethods, UserMethods, MessageMethods, DialogMethods, ChatMethods, ParticipantMethods, InviteMethods, MediaMethods, BotMethods, _RichMixin):
+    """Telegram client for user accounts and bots.
+
+    Create one with a session name and API credentials, register handlers with
+    the `on_*` decorators, then call `run()`::
+
+        from ferogram import Client, filters
+
+        app = Client("mybot", api_id=123456, api_hash="abc...", bot_token="123:TOKEN")
+
+        @app.on_message(filters.command("start"))
+        async def start(client, message):
+            await message.reply("Hello!")
+
+        app.run()
+
+    Without `bot_token` the client signs in as a user and asks for the phone
+    number and login code in the terminal on first start. The session is saved,
+    so later runs reconnect without asking again.
+
+    Wherever a method takes a `peer`, pass a username (`"@name"` or a t.me
+    link), `"me"`, an integer ID, or a `User` or `Chat`. IDs follow the Bot API
+    convention: positive for users, negative for basic groups, and `-100...` for
+    channels and supergroups. `ValueError` is raised if the peer can't be
+    resolved.
+
+    Account and session:
+
+    `session` is a name or a session object. A name is stored as
+    `<name>.session` in the working directory. `session_string` loads a
+    `StringSession` instead and takes priority over `session`. `api_id`,
+    `api_hash` and `bot_token` fall back to the `API_ID`, `API_HASH` and
+    `BOT_TOKEN` environment variables. `phone` skips the phone prompt on user
+    login and `password` answers the 2FA prompt. `future_auth_token` seeds a
+    token for fast re-login on stateless setups; it is ignored if the session
+    already holds one.
+
+    Network:
+
+    `proxy` is a SOCKS5 proxy. For an MTProxy pass `proxy_link` (a
+    `tg://proxy?...` link); it sets `dc_addr`, `transport`, `proxy_secret` and
+    `domain` for you and overrides any values passed for them. `transport` is
+    one of `"full"` (default), `"abridged"`, `"intermediate"`, `"http"`,
+    `"obfuscated"`, `"padded_intermediate"`, `"faketls"` or `"fastest"`.
+    `domain` is the SNI hostname and is only used with `"faketls"`.
+    `proxy_secret` only applies to the obfuscated transports. `dc_addr`
+    connects to an explicit address. `dc_id` picks the DC for the first connect
+    (0 means automatic), `test_mode` uses Telegram's test servers,
+    `allow_ipv6` permits IPv6, and `pfs` enables perfect forward secrecy.
+    `resilient_connect` is accepted but currently unused.
+
+    Updates:
+
+    `catch_up=True` restores the saved update state at start, so updates that
+    arrived while the client was offline are fetched. `workers` is the number
+    of concurrent dispatch workers (default 4). `update_queue_capacity` caps
+    the pending update queue (default `max(1024, workers * 256)`) and
+    `update_overflow` decides what happens when it is full: `"drop_oldest"`
+    (default), `"drop_newest"`, or `None` to wait and never drop.
+
+    Sending and errors:
+
+    `parse_mode` (`"markdown"`, `"html"` or `None`) is the default for outgoing
+    text; each method can override it. `flood_sleep_threshold` is the longest
+    `FloodWait`, in seconds, that is waited out automatically. Longer waits
+    raise `FloodWait`. `transfer_limits` is a `TransferLimits` that bounds
+    upload and download connections.
+
+    Client info:
+
+    `device`, `system_version`, `app_version`, `lang_code`,
+    `system_lang_code` and `lang_pack` are the client details reported to
+    Telegram on connect.
+    """
     def __init__(
         self,
         session: "str | FileSession | MemorySession | StringSession | SqliteSession | CustomSession" = "ferogram",

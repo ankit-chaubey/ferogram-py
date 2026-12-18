@@ -36,6 +36,11 @@ class ChatMethods(ChatPhotoMethods):
     """Chat and channel lifecycle, settings, forums, photos and statistics."""
 
     async def get_chat(self, peer: Peer) -> "Chat | None":
+        """Fetch a group, channel or user as a `Chat`.
+
+        Returns None if Telegram doesn't return it. For richer data such as the
+        description and member counts use `get_chat_full()`.
+        """
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if t == "inputPeerChat":
@@ -79,6 +84,7 @@ class ChatMethods(ChatPhotoMethods):
         return self._chat_from_updates(result) or await self.get_chat(peer)
 
     async def leave_chat(self, peer: Peer) -> None:
+        """Leave a group, supergroup or channel."""
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if "Channel" in t:

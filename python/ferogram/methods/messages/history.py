@@ -21,6 +21,11 @@ from ...types import Message, Peer
 
 class MessageHistoryMethods:
     async def get_messages_by_id(self, peer: Peer, message_ids: list[int]) -> list[Message]:
+        """Fetch messages from one chat by ID.
+
+        Returns the messages that exist. IDs that were deleted or never existed are
+        left out of the list.
+        """
         input_peer = await self._resolve_peer(peer)
         ids = [{"_": "inputMessageID", "id": mid} for mid in message_ids]
         if input_peer.get("_") == "inputPeerChannel":
@@ -30,10 +35,17 @@ class MessageHistoryMethods:
         return self._wrap_messages(await self._rpc(req))
 
     async def get_message(self, peer: Peer, msg_id: int) -> Message | None:
+        """Fetch one message by ID, or None if it doesn't exist."""
         found = await self.get_messages_by_id(peer, [msg_id])
         return found[0] if found else None
 
     async def get_message_history(self, peer: Peer, limit: int = 100, offset_id: int = 0) -> list[Message]:
+        """Fetch up to `limit` messages from a chat, newest first.
+
+        `offset_id=0` starts from the latest message. To continue, pass the ID of
+        the oldest message you already have and you get the ones before it. For
+        long histories `iter_messages()` is easier.
+        """
         input_peer = await self._resolve_peer(peer)
         out: list[Message] = []
         cur = offset_id
@@ -58,6 +70,10 @@ class MessageHistoryMethods:
         return out
 
     async def search_messages(self, peer: Peer, query: str, limit: int = 100) -> list[Message]:
+        """Search one chat for `query` and return up to `limit` messages, newest first.
+
+        Use `search_global()` to search all chats.
+        """
         input_peer = await self._resolve_peer(peer)
         out: list[Message] = []
         cur = 0
@@ -120,6 +136,8 @@ class MessageHistoryMethods:
         return out
 
     async def get_pinned_message(self, peer: Peer) -> Message | None:
+        """Return a pinned message of the chat (the newest one by message ID), or None
+        if nothing is pinned."""
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.search",
@@ -167,6 +185,14 @@ class MessageHistoryMethods:
         return None
 
     async def iter_messages(self, peer: Peer, *, limit: int | None = None, offset_id: int = 0):
+        """Iterate over a chat's history, newest first, as an async generator::
+
+            async for message in app.iter_messages("me", limit=500):
+                print(message.text)
+
+        `limit=None` goes all the way back to the first message. `offset_id` starts
+        after that message ID instead of at the latest one.
+        """
         remaining = limit
         cur_offset = offset_id
         batch = 100

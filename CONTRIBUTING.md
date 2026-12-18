@@ -50,3 +50,18 @@ Set `FEROGRAM_TEST_STUB=1` to force the stub even when the extension is built.
 - New behaviour needs a test in `tests/unit/`.
 - `tests/unit/test_schema_usage.py` keeps a list of known mismatches (`KNOWN_ISSUES`). It can only
   shrink: remove an entry when you fix it.
+
+## Docs
+
+The API reference is built with Sphinx from the docstrings, so a public method
+shows up on the docs site as soon as it has one. Undocumented methods are
+left out of the pages.
+
+```sh
+pip install -r docs/requirements.txt
+make docs      # output in docs/_build/html
+```
+
+The Rust extension is mocked and the TL layer is generated on the fly, so no
+Rust build is needed. Docstrings are short prose, parameters are named in
+single backticks, and a runnable example goes after a line ending in `::`.

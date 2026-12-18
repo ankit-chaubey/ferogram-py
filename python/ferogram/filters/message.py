@@ -78,6 +78,15 @@ scheduled = _flag("scheduled", lambda m: getattr(m, "date", 0) == 0)
 
 
 def command(*names: str, prefix: str = "/") -> Filter:
+    """Match messages that start with a bot command::
+
+        @app.on_message(filters.command("start", "help"))
+
+    `names` are matched without the prefix and ignoring case. `prefix` defaults
+    to `"/"`. `/start@mybot` matches only if `mybot` is your own username, which the
+    client learns in `start()`. The arguments after the command are available as
+    `message.args`.
+    """
     wanted = {n.lstrip(prefix).lower() for n in names}
 
     def check(m: Any) -> bool:
@@ -100,11 +109,17 @@ def command(*names: str, prefix: str = "/") -> Filter:
 
 
 def regex(value, flags: int = 0) -> Filter:
+    """Match messages whose text contains a match for `value`.
+
+    `value` is a pattern string or a compiled `re.Pattern`, searched with
+    `re.search`. `flags` are passed to `re.compile` when `value` is a string.
+    """
     rx = pattern(value, flags)
     return create(lambda m: bool(rx.search(text_of(m))), "regex")
 
 
 def text_contains(substr: str, case_sensitive: bool = False) -> Filter:
+    """Match messages whose text contains `substr`. Case-insensitive unless `case_sensitive=True`."""
     sub = substr if case_sensitive else substr.lower()
 
     def check(m: Any) -> bool:
@@ -115,26 +130,32 @@ def text_contains(substr: str, case_sensitive: bool = False) -> Filter:
 
 
 def startswith(prefix: str) -> Filter:
+    """Match messages whose text starts with `prefix`. Case-sensitive."""
     return create(lambda m: text_of(m).startswith(prefix), "startswith")
 
 
 def endswith(suffix: str) -> Filter:
+    """Match messages whose text ends with `suffix`. Case-sensitive."""
     return create(lambda m: text_of(m).endswith(suffix), "endswith")
 
 
 def user(*user_ids: int) -> Filter:
+    """Match messages sent by any of the given user IDs."""
     ids = set(user_ids)
     return create(lambda m: sender_id_of(m) in ids, "user")
 
 
 def chat(*chat_ids: int) -> Filter:
+    """Match messages in any of the given chat IDs."""
     ids = set(chat_ids)
     return create(lambda m: chat_id_of(m) in ids, "chat")
 
 
 def min_length(n: int) -> Filter:
+    """Match messages whose text has at least `n` characters."""
     return create(lambda m: len(getattr(m, "text", None) or "") >= n, "min_length")
 
 
 def max_length(n: int) -> Filter:
+    """Match messages whose text has at most `n` characters."""
     return create(lambda m: len(getattr(m, "text", None) or "") <= n, "max_length")

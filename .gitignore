@@ -22,3 +22,6 @@ python/ferogram/*.pyd
 *.session
 *.session-journal
 .env
+
+# Sphinx output
+docs/_build/

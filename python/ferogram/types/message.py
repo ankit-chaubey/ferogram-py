@@ -30,6 +30,20 @@ _GROUP_LIMIT = 1_000_000_000
 
 @dataclass
 class Message:
+    """A Telegram message.
+
+    Messages that reach handlers or come back from client methods are bound to
+    the client, so the helpers below work directly: `reply()`, `edit()`,
+    `delete()` and so on. A `Message` built by hand has no client and raises
+    `RuntimeError` when you call them.
+
+    Fields: `id`; `text` (the caption for media messages); `chat_id`;
+    `sender_id` (None when Telegram sends no sender, such as for channel
+    posts); `date` and `edit_date` as Unix timestamps; `reply_to_message_id`;
+    `forward_from_id`; `media`; `entities`; `views`; `via_bot_id`; `grouped_id`
+    (shared by the messages of an album); `out` (sent by this account);
+    `mentioned`; `silent`; `pinned`; and `raw`, the original TL dict.
+    """
     id: int
     text: str
     chat_id: int
@@ -83,6 +97,11 @@ class Message:
 
     @property
     def chat(self) -> Chat:
+        """The chat this message is in, from the entity cache.
+
+        If the chat hasn't been seen yet, a stub that only has the ID is returned.
+        Use `get_chat()` to fetch the full object.
+        """
         cid = self.chat_id
         if cid > 0:
             found = self._cached("user", cid)
@@ -94,44 +113,58 @@ class Message:
 
     @property
     def from_user(self) -> User | None:
+        """The sender as a `User`, or None if the sender isn't a user or isn't cached.
+        Use `get_sender()` to fetch it.
+        """
         found = self._cached("user", self.sender_id) if self.sender_id and self.sender_id > 0 else None
         return User.from_tl(found) if found else None
 
     @property
     def args(self) -> str:
+        """The text after the first word, stripped. For `"/echo hello there"` this is
+        `"hello there"`. Empty string when there is nothing after the command.
+        """
         parts = self.text.split(maxsplit=1)
         return parts[1].strip() if len(parts) > 1 else ""
 
     @property
     def caption(self) -> str | None:
+        """The text of a media message, or None for messages without media."""
         return self.text if self.has_media else None
 
     @property
     def has_media(self) -> bool:
+        """True if the message carries media."""
         return bool(self.raw.get("media"))
 
     @property
     def photo(self) -> Photo | None:
+        """The media as a `Photo`, or None if it is something else."""
         return self.media if isinstance(self.media, Photo) else None
 
     @property
     def document(self) -> Document | None:
+        """The media as a plain `Document`, or None. Videos, audio, voice notes and stickers have their own properties."""
         return self.media if type(self.media) is Document else None
 
     @property
     def video(self) -> Video | None:
+        """The media as a `Video`, or None if it is something else."""
         return self.media if isinstance(self.media, Video) else None
 
     @property
     def audio(self) -> Audio | None:
+        """The media as an `Audio`, or None if it is something else."""
         return self.media if isinstance(self.media, Audio) else None
 
     @property
     def voice(self) -> Voice | None:
+        """The media as a `Voice`, or None if it is something else."""
         return self.media if isinstance(self.media, Voice) else None
 
     @property
     def sticker(self) -> Sticker | None:
+        """The media as a `Sticker`, or None if it is something else."""
         return self.media if isinstance(self.media, Sticker) else None
 
     def _require_client(self) -> Any:
@@ -144,7 +177,11 @@ class Message:
 
     async def respond(self, text: str, *, parse_mode: ParseMode | str | None = None,
                       reply_markup: Any = None) -> "Message":
-        """Send a new message to the same chat, without quoting."""
+        """Send a new message to the same chat, without quoting.
+
+        `parse_mode` is `"markdown"` or `"html"` and defaults to the client's
+        setting. `reply_markup` attaches a keyboard. Returns the sent `Message`.
+        """
         client = self._require_client()
         return await client.send_message(
             self.chat_id, text, parse_mode=parse_mode, reply_markup=reply_markup,
@@ -152,7 +189,8 @@ class Message:
 
     async def reply(self, text: str, *, parse_mode: ParseMode | str | None = None,
                     reply_markup: Any = None) -> "Message":
-        """Send a message that quotes this message."""
+        """Send a message that quotes this one. Takes the same arguments as
+        `respond()` and returns the sent `Message`."""
         client = self._require_client()
         return await client.send_message(
             self.chat_id, text, reply_to=self.id,
@@ -160,43 +198,61 @@ class Message:
         )
 
     async def react(self, emoji: str) -> None:
+        """React to this message with an emoji, for example `"👍"`."""
         client = self._require_client()
         await client.send_reaction(self.chat_id, self.id, emoji)
 
     async def download(self, path: str, *, on_progress: Any = None, handle: Any = None,
                        quality: str = "original", cdn: bool = False) -> str:
+        """Download this message's media to `path` and return the path.
+
+        `on_progress`, `handle`, `quality` and `cdn` work as in `download_media()`.
+        """
         return await self._require_client().download_media(
             self.chat_id, self.id, path, on_progress=on_progress, handle=handle, quality=quality,
             cdn=cdn,
         )
 
     async def delete(self, revoke: bool = True) -> None:
+        """Delete this message.
+
+        `revoke=False` removes it only for you in private chats and basic groups.
+        In channels and supergroups messages are always deleted for everyone.
+        """
         client = self._require_client()
         await client.delete_messages_in(self.chat_id, [self.id], revoke=revoke)
 
     async def edit(self, new_text: str, *, parse_mode: ParseMode | str | None = None) -> None:
+        """Replace the text of this message. Only works on messages sent by this
+        account. The local object keeps its old text.
+        """
         client = self._require_client()
         await client.edit_message(self.chat_id, self.id, new_text, parse_mode=parse_mode)
 
     async def pin(self, notify: bool = False) -> None:
+        """Pin this message. Members are only notified if `notify=True`."""
         client = self._require_client()
         await client.pin_message(self.chat_id, self.id, notify=notify)
 
     async def forward_to(self, peer: Peer) -> None:
+        """Forward this message to `peer`."""
         client = self._require_client()
         await client.forward_messages(peer, self.chat_id, [self.id])
 
     async def get_sender(self) -> "User | None":
+        """Fetch the sender as a `User`, or None if the message has no sender."""
         client = self._require_client()
         if self.sender_id is None:
             return None
         return await client.get_user(self.sender_id)
 
     async def get_chat(self) -> "Chat | None":
+        """Fetch the chat this message belongs to."""
         client = self._require_client()
         return await client.get_chat(self.chat_id)
 
     async def get_reply_message(self) -> "Message | None":
+        """Fetch the message this one replies to, or None if it isn't a reply."""
         client = self._require_client()
         if self.reply_to_message_id is None:
             return None
@@ -204,6 +260,10 @@ class Message:
 
     async def reply_photo(self, path: str, caption: str = "", *,
                           parse_mode: ParseMode | str | None = None) -> "Message":
+        """Send a local image as a photo that quotes this message.
+
+        Arguments are the same as `send_photo()`. Returns the sent `Message`.
+        """
         client = self._require_client()
         return await client.send_photo(
             self.chat_id, path, caption, parse_mode=parse_mode, reply_to=self.id,
@@ -212,6 +272,10 @@ class Message:
     async def reply_document(self, path: str, caption: str = "",
                               mime_type: str | None = None, *,
                               parse_mode: ParseMode | str | None = None) -> "Message":
+        """Send a local file as a document that quotes this message.
+
+        Arguments are the same as `send_document()`. Returns the sent `Message`.
+        """
         client = self._require_client()
         return await client.send_document(
             self.chat_id, path, caption, mime_type, parse_mode=parse_mode, reply_to=self.id,

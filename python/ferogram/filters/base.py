@@ -22,6 +22,17 @@ Predicate = Callable[[Any], Any]
 
 
 class Filter:
+    """Base class of all filters.
+
+    A filter is a callable that takes an update and returns a truthy or falsy
+    value, and it can be sync or async. Combine filters with `&` (and), `|` (or)
+    and `~` (not)::
+
+        filters.private & (filters.photo | filters.document)
+
+    Plain functions are accepted wherever a filter is, and can be combined
+    with `&` and `|` once wrapped with `create()`.
+    """
     name = "filter"
 
     def __call__(self, update: Any) -> Any:
@@ -56,10 +67,18 @@ class _Fn(Filter):
 
 
 def wrap(f: Predicate) -> Filter:
+    """Return `f` as a `Filter`. A `Filter` is returned unchanged."""
     return f if isinstance(f, Filter) else _Fn(f)
 
 
 def create(fn: Predicate, name: str | None = None) -> Filter:
+    """Turn a function into a `Filter` so it supports `&`, `|` and `~`::
+
+        is_admin = filters.create(lambda m: m.sender_id in ADMINS, "is_admin")
+
+    `fn` takes the update and returns a truthy or falsy value. `name` is only
+    used in the filter's repr.
+    """
     return _Fn(fn, name)
 
 
@@ -125,14 +144,17 @@ async def _negate(pending) -> bool:
 
 
 def and_(*filters: Predicate) -> Filter:
+    """Pass if every filter passes. Same as combining them with `&`."""
     return _And(*map(wrap, filters))
 
 
 def or_(*filters: Predicate) -> Filter:
+    """Pass if any filter passes. Same as combining them with `|`."""
     return _Or(*map(wrap, filters))
 
 
 def not_(f: Predicate) -> Filter:
+    """Pass if the filter fails. Same as `~f`."""
     return _Not(wrap(f))
 
 
@@ -140,6 +162,7 @@ AND, OR, NOT = and_, or_, not_
 
 
 async def passes(filters, update: Any) -> bool:
+    """Return True if every filter in `filters` passes for `update`."""
     for f in filters:
         r = f(update)
         if inspect.isawaitable(r):

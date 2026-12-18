@@ -17,6 +17,9 @@ test-tl: codegen
 test-unit: codegen
 	python3 -m pytest
 
+docs: codegen
+	python3 -m sphinx -b html docs docs/_build/html
+
 lint:
 	ruff check python tools tests examples
 
@@ -36,4 +39,4 @@ clean:
 	rm -rf $(VENV) target dist python/ferogram/raw/generated
 	find . -name __pycache__ -exec rm -rf {} +
 
-.PHONY: codegen test-tl test-unit lint dev build test clean
+.PHONY: codegen test-tl test-unit docs lint dev build test clean

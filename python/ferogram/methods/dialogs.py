@@ -24,6 +24,9 @@ class DialogMethods:
     """Dialog list, pinning, archiving and history deletion."""
 
     async def get_dialogs(self, limit: int = 100) -> list[Dialog]:
+        """Fetch up to `limit` dialogs, which are chats together with their latest
+        message and unread counts, in Telegram's order.
+        """
         result = await self._rpc({
             "_": "messages.getDialogs",
             "offset_date": 0,
@@ -100,6 +103,13 @@ class DialogMethods:
         await self._rpc({"_": "messages.deleteHistory", "peer": input_peer, "max_id": max_id, "revoke": revoke})
 
     async def iter_dialogs(self, *, limit: int | None = None):
+        """Iterate over your dialogs as an async generator::
+
+            async for dialog in app.iter_dialogs(limit=50):
+                print(dialog.chat.title, dialog.unread_count)
+
+        Without `limit` it fetches up to 5000 dialogs.
+        """
         fetch_limit = limit if limit is not None else 5000
         dialogs = await self.get_dialogs(fetch_limit)
         for d in dialogs:

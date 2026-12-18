@@ -17,6 +17,14 @@ _FLOOD = ("FLOOD_WAIT", "FLOOD_PREMIUM_WAIT", "SLOWMODE_WAIT", "FLOOD_TEST_PHONE
 
 
 class RpcError(RuntimeError):
+    """Base class of errors returned by Telegram.
+
+    `code` is the numeric error code, `name` the error name such as
+    `"PEER_ID_INVALID"`, and `value` the number in errors like `FLOOD_WAIT_30`.
+    Subclasses are `BadRequest`, `Unauthorized`, `Forbidden`, `NotAcceptable`,
+    `ServerError` and `FloodWait`. Catch the subclass you care about and fall
+    back to `RpcError`.
+    """
     def __init__(self, message: str, code: int | None = None,
                  name: str = "", value: int | None = None) -> None:
         super().__init__(message)
@@ -54,8 +62,16 @@ class ServerError(RpcError): ...
 
 
 class FloodWait(RpcError):
+    """Telegram asked the client to wait before retrying.
+
+    `seconds` is how long. Waits up to the client's `flood_sleep_threshold` are
+    slept through automatically, so you only see this for longer ones. Slow mode
+    waits are reported the same way. See `retry_flood()` for a retry helper.
+    """
+
     @property
     def seconds(self) -> int:
+        """How long to wait, in seconds."""
         return self.value or 0
 
 
@@ -92,6 +108,15 @@ _BY_CODE = {400: BadRequest, 401: Unauthorized, 403: Forbidden, 406: NotAcceptab
 
 
 async def retry_flood(call: Callable[[], Awaitable[T]], *, attempts: int = 3, max_wait: int = 300) -> T:
+    """Await `call()`, retrying when Telegram answers with `FloodWait`::
+
+        msg = await retry_flood(lambda: app.send_message("me", "hi"))
+
+    `call` is a function that returns an awaitable, so each attempt starts a
+    fresh request. The wait is `seconds + 1` before every retry. Gives up and
+    re-raises after `attempts` tries, or at once if the wait is longer than
+    `max_wait` seconds.
+    """
     for attempt in range(attempts):
         try:
             return await call()

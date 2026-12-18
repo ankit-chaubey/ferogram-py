@@ -21,6 +21,7 @@ from ...types import Peer
 
 class MessageStateMethods:
     async def pin_message(self, peer: Peer, message_id: int, *, notify: bool = False) -> None:
+        """Pin a message. Members are not notified unless `notify=True`."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.updatePinnedMessage",
@@ -30,6 +31,7 @@ class MessageStateMethods:
         })
 
     async def unpin_message(self, peer: Peer, message_id: int) -> None:
+        """Unpin one message."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.updatePinnedMessage",
@@ -39,10 +41,12 @@ class MessageStateMethods:
         })
 
     async def unpin_all_messages(self, peer: Peer) -> None:
+        """Unpin every pinned message in a chat."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.unpinAllMessages", "peer": input_peer})
 
     async def mark_as_read(self, peer: Peer) -> None:
+        """Mark everything in a chat as read."""
         await self.mark_dialog_read(peer)
 
     async def mark_dialog_read(self, peer: Peer) -> None:
@@ -57,6 +61,7 @@ class MessageStateMethods:
         await self._rpc({"_": "messages.readMentions", "peer": input_peer})
 
     async def send_reaction(self, peer: Peer, message_id: int, emoji: str) -> None:
+        """React to a message with an emoji, for example `"👍"`."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "messages.sendReaction",
