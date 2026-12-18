@@ -6,20 +6,18 @@ Build user clients and bots on a fast Rust core.
 
 .. code-block:: python
 
-   from ferogram import Client, filters
+   import asyncio
+   from ferogram import Client
 
-   app = Client(
-       "mybot",
-       api_id=0,
-       api_hash="",
-       bot_token="123:TOKEN",
-   )
+   async def main():
+       async with Client("my_account", api_id=123456, api_hash="abc...") as app:
+           await app.send_message("me", "Hello from ferogram!")
 
-   @app.on_message(filters.command("start"))
-   async def start(client, message):
-       await message.reply("Hello!")
+   asyncio.run(main())
 
-   app.run()
+The first run asks for your phone number and login code, then sends the
+message to your Saved Messages. Later runs reuse the saved session. To run a
+bot instead, pass ``bot_token="123:TOKEN"``.
 
 Install
 -------
