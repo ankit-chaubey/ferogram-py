@@ -598,3 +598,40 @@ def test_unhandled_updates_are_not_decoded_and_entities_decode_once(monkeypatch)
     run(c._dispatch_raw_batch([good_update(2)], [user], []))
     assert len(got) == 2
     assert calls["populate"] == 1
+
+
+class _ScriptedConn:
+    def __init__(self, errors_, reply=b""):
+        self.errors, self.reply, self.calls = list(errors_), reply, 0
+
+    async def rpc_call(self, data):
+        self.calls += 1
+        if self.errors:
+            raise RuntimeError(self.errors.pop(0))
+        return self.reply
+
+
+def test_invoke_raises_typed_errors():
+    c = make_client()
+    c._conn = _ScriptedConn(["rpc error 400: PEER_ID_INVALID"] * 2)
+    with pytest.raises(errors.PeerIdInvalid):
+        run(c.invoke({"_": "help.getConfig"}))
+    with pytest.raises(errors.PeerIdInvalid):
+        run(c.invoke(functions.help.GetConfig()))
+
+
+def test_invoke_follows_dc_migration():
+    c = make_client()
+    reply = tl.serialize_object({"_": "messages.affectedMessages", "pts": 1, "pts_count": 1}, SCHEMA)
+    conn = _ScriptedConn(["rpc error 303: PHONE_MIGRATE_2 (value: 2)"], reply)
+    c._conn = conn
+    c._populate_cache = lambda r: None
+    moved = []
+
+    async def migrate(dc, reason=""):
+        moved.append(dc)
+
+    c._migrate = migrate
+    result = run(c.invoke(functions.help.GetConfig()))
+    assert moved == [2] and conn.calls == 2
+    assert result["_"] == "messages.affectedMessages"

@@ -39,8 +39,11 @@ class ConnectionMixin:
         _migrations: int = 0,
     ) -> dict | bytes:
         conn = self._require_conn()
-        method = obj.get("_", "?")
-        req_bytes = _tl.serialize_object(obj, _SCHEMA) if type(obj) is dict else _tl.serialize(obj, _SCHEMA)
+        if isinstance(obj, (bytes, bytearray)):
+            method, req_bytes = "raw", bytes(obj)
+        else:
+            method = obj.get("_", "?")
+            req_bytes = _tl.serialize_object(obj, _SCHEMA) if type(obj) is dict else _tl.serialize(obj, _SCHEMA)
         t0 = time.monotonic()
         try:
             resp_bytes = await conn.rpc_call(req_bytes)

@@ -45,6 +45,7 @@ from .._wire import (
     _SYSTEM_VERSION,
     _Handler,
 )
+from ..errors import RpcError
 from ..methods import (
     AuthMethods,
     BotMethods,
@@ -57,7 +58,7 @@ from ..methods import (
     UserMethods,
 )
 from ..raw import tl as _tl
-from ..raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
+from ..raw.generated._tl_schema import _SCHEMA
 from ..raw.peer_cache import PeerCache
 from ..raw.proxy import RawProxy
 from ..rich import _RichMixin
@@ -334,8 +335,8 @@ class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, Enti
 
         Every field that isn't optional is required, in both the typed and the dict
         form. Fields Telegram did not set are missing from the result, so read them
-        with `.get()`. Telegram errors raise a plain `RuntimeError`; pass it to
-        `RpcError.from_runtime()` to get the typed error.
+        with `.get()`. Telegram errors raise the matching `RpcError` subclass, and data
+        center migrations and `AUTH_RESTART` are handled like in the high-level methods.
         """
         if hasattr(func, "to_bytes"):
             tl_bytes = func.to_bytes()
@@ -343,10 +344,10 @@ class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, Enti
             tl_bytes = _tl.serialize(func, _SCHEMA)
         else:
             tl_bytes = _tl.serialize_object(func.to_dict(), _SCHEMA)
-        conn = self._require_conn()
-        resp_bytes = await conn.rpc_call(tl_bytes)
-        result = _tl.deserialize(resp_bytes, _SCHEMA_BY_CID)
-        self._populate_cache(result)
+        result = await self._rpc(tl_bytes)
+        if isinstance(result, dict) and result.get("_") == "rpc_error":
+            msg = f"rpc error {result.get('error_code')}: {result.get('error_message')}"
+            raise RpcError.from_runtime(RuntimeError(msg))
         return result
 
     async def __call__(self, func: Any) -> dict:

@@ -1,3 +1,8 @@
+## Unreleased
+
+### Fixed
+- `invoke()`, `app(request)` and `app.raw.*` raise typed `RpcError` subclasses and follow data center migrations. They used to raise a plain `RuntimeError` and skip the migration retry.
+
 ## 0.5.7 (18-12-2026)
 
 ### Removed

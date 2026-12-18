@@ -128,27 +128,22 @@ object it returns is not bound to a client, so helpers like ``reply()`` raise
 Errors
 ------
 
-When Telegram returns an error, raw calls raise a plain ``RuntimeError`` whose
-message contains the error name. Convert it to the typed error with
-``RpcError.from_runtime``:
+Raw calls raise the same typed errors as the high-level methods. All of them
+subclass ``RpcError``, so you can catch the specific one or the base class:
 
 .. code-block:: python
 
    import asyncio
-   from ferogram.errors import FloodWait, RpcError
+   from ferogram.errors import FloodWait, PeerIdInvalid
 
    try:
-       await app.raw.account.GetPassword()
-   except RuntimeError as e:
-       err = RpcError.from_runtime(e)
-       if isinstance(err, FloodWait):
-           await asyncio.sleep(err.seconds)
-       else:
-           raise err from e
+       await app.raw.messages.GetHistory(peer=123, limit=5)
+   except FloodWait as e:
+       await asyncio.sleep(e.seconds)
+   except PeerIdInvalid:
+       print("unknown peer")
 
-The high-level methods also follow data center migrations and retry
-``AUTH_RESTART`` for you. Raw calls do not, so a ``*_MIGRATE_n`` error reaches
-your code.
+Data center migrations and ``AUTH_RESTART`` are handled for you as well.
 
 .. warning::
 
