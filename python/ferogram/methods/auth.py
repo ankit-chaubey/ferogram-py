@@ -71,6 +71,11 @@ class AuthMethods:
         print("\nPlease ensure your usage complies with Telegram's API Terms of Service.")
 
     async def is_authorized(self) -> bool:
+        """Return True if the session is logged in.
+
+        The check asks Telegram for your own user. Any error counts as not authorized
+        and returns False instead of raising.
+        """
         try:
             result = await self._rpc({"_": "users.getUsers", "id": [{"_": "inputUserSelf"}]})
             users = result if isinstance(result, list) else result.get("users", [])
@@ -175,10 +180,19 @@ class AuthMethods:
         return None
 
     async def check_password(self, pw_info: PasswordInfo, password: str) -> None:
+        """Finish a login that needs two-step verification.
+
+        `pw_info` is the `PasswordInfo` returned by `sign_in()` and `password` is the
+        account's 2FA password. A wrong password makes the call raise.
+        """
         srp = _srp_answer(pw_info.raw, password)
         await self._rpc({"_": "auth.checkPassword", "password": srp})
 
     async def bot_sign_in(self, token: str) -> None:
+        """Log in with a bot token.
+
+        This only signs in. To also write the session to storage use `login_bot()`.
+        """
         api_id, api_hash = self._require_creds()
         await self._rpc({
             "_": "auth.importBotAuthorization",
@@ -189,6 +203,12 @@ class AuthMethods:
         })
 
     async def sign_out(self) -> None:
+        """Log out of Telegram.
+
+        If Telegram returns a `future_auth_token`, it is stored so that the next
+        `request_login_code()` on this session can skip entering a code. A failed request
+        is logged as a warning and not raised.
+        """
         try:
             result = await self._rpc({"_": "auth.logOut"})
             if isinstance(result, dict) and result.get("_") == "auth.loggedOut":
@@ -199,26 +219,47 @@ class AuthMethods:
             self._log.warning("sign_out() RPC failed, local state may be stale: %s", exc)
 
     async def login_bot(self, token: str) -> None:
+        """Log in with a bot token as `bot_sign_in()` does, then save the session."""
         await self.bot_sign_in(token)
         await self._require_conn().save_session()
 
     async def export_session_string(self) -> str:
+        """Return the current session as a string.
+
+        Pass it as `session_string` to restore the session later without logging in
+        again. Keep it private, as anyone holding it can use the account.
+        """
         return await self._require_conn().export_string()
 
     async def get_authorizations(self) -> list[Authorization]:
+        """List the sessions that are logged in to the account as `Authorization` objects."""
         result = await self._rpc({"_": "account.getAuthorizations"})
         found = result.get("authorizations", []) if isinstance(result, dict) else []
         return [Authorization.from_tl(a) for a in found if isinstance(a, dict)]
 
     async def terminate_session(self, hash: int) -> None:
+        """Log out another session of the account.
+
+        `hash` is the `hash` of an `Authorization` from `get_authorizations()`.
+        """
         await self._rpc({"_": "account.resetAuthorization", "hash": hash})
 
     async def export_login_token(self) -> tuple[bytes, int]:
+        """Request a token for QR code login.
+
+        Returns the token as bytes and its expiry time as a Unix timestamp. Encode the
+        token with base64url into a `tg://login?token=...` link for the QR code.
+        """
         api_id, api_hash = self._require_creds()
         result = await self._rpc({"_": "auth.exportLoginToken", "api_id": api_id, "api_hash": api_hash, "except_ids": []})
         return bytes(result.get("token", b"")), result.get("expires", 0)
 
     async def check_qr_login(self, token: bytes) -> str | None:
+        """Accept a QR login token with `auth.acceptLoginToken`.
+
+        Returns the username of the account on success. Returns None if the call fails
+        for any reason, and the error is only logged at debug level.
+        """
         try:
             result = await self._rpc({"_": "auth.acceptLoginToken", "token": token})
             return result.get("user", {}).get("username")

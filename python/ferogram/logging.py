@@ -60,6 +60,7 @@ class ColorFormatter(logging.Formatter):
         self._color = color
 
     def format(self, record: logging.LogRecord) -> str:
+        """Format a record as time, level, logger name and message, with the traceback if there is one."""
         ts = self.formatTime(record, self.datefmt)
         name_str = _LEVEL_NAMES.get(record.levelno, record.levelname)
         level = f"{name_str:<5}"
@@ -166,6 +167,7 @@ def setup(
 
 
 def get_logger() -> logging.Logger:
+    """Return the `ferogram` logger."""
     return _LOG
 
 

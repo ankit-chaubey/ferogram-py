@@ -20,7 +20,12 @@ from ..types import Peer
 
 
 class ChatPhotoMethods:
+    """Chat photo methods."""
     async def edit_chat_photo(self, peer: Peer, path: str) -> None:
+        """Set the photo of a group, supergroup or channel.
+
+        `path` is the path of a local image file, which is uploaded first.
+        """
         input_peer = await self._resolve_peer(peer)
         file_input = await self.upload_file(path)
         t = input_peer.get("_", "")

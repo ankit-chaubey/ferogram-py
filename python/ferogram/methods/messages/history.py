@@ -20,6 +20,7 @@ from ...types import Message, Peer
 
 
 class MessageHistoryMethods:
+    """Reading, searching and iterating message history."""
     async def get_messages_by_id(self, peer: Peer, message_ids: list[int]) -> list[Message]:
         """Fetch messages from one chat by ID.
 
@@ -101,6 +102,10 @@ class MessageHistoryMethods:
         return out
 
     async def search_global(self, query: str, limit: int = 100) -> list[Message]:
+        """Search all of your chats for `query` and return up to `limit` messages.
+
+        Results are fetched in pages of up to 100 messages.
+        """
         out: list[Message] = []
         rate = 0
         offset_peer: dict = {"_": "inputPeerEmpty"}
@@ -151,11 +156,17 @@ class MessageHistoryMethods:
         return msgs[0] if msgs else None
 
     async def get_scheduled_messages(self, peer: Peer) -> list[Message]:
+        """Return the messages scheduled for later in a chat."""
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getScheduledHistory", "peer": input_peer, "hash": 0})
         return self._wrap_messages(result)
 
     async def translate_messages(self, peer: Peer, msg_ids: list[int], to_lang: str) -> list[str]:
+        """Translate messages into another language.
+
+        `msg_ids` are message IDs in `peer` and `to_lang` is the target language code,
+        for example `"en"`. Returns one translated text per message.
+        """
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.translateText",
@@ -166,18 +177,32 @@ class MessageHistoryMethods:
         return [r.get("text", "") for r in (result.get("result") or [])]
 
     async def get_reply_to_message(self, peer: Peer, msg_id: int) -> Message | None:
+        """Return the message that `msg_id` is a reply to.
+
+        Returns None if `msg_id` doesn't exist, is not a reply, or the replied message
+        can't be fetched.
+        """
         msg = await self.get_message(peer, msg_id)
         if msg is None or msg.reply_to_message_id is None:
             return None
         return await self.get_message(peer, msg.reply_to_message_id)
 
     async def get_discussion_message(self, peer: Peer, msg_id: int) -> tuple[list[Message], int, int, int]:
+        """Return the discussion thread of a channel post.
+
+        Returns a tuple of the thread's messages, the unread count, the max message ID
+        and the read inbox max ID. Use the post's ID from the channel as `msg_id`.
+        """
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getDiscussionMessage", "peer": input_peer, "msg_id": msg_id})
         msgs = self._wrap_messages(result)
         return msgs, result.get("unread_count", 0), result.get("max_id", 0), result.get("read_inbox_max_id", 0)
 
     async def get_web_page_preview(self, text: str) -> str | None:
+        """Return the URL of the link preview Telegram would build for `text`.
+
+        Returns None if the text has no link that gets a preview.
+        """
         result = await self._rpc({"_": "messages.getWebPagePreview", "message": text})
         if isinstance(result, dict) and result.get("_") == "messageMediaWebPage":
             page = result.get("webpage", {})

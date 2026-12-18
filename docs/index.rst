@@ -34,6 +34,12 @@ Where to start
 .. grid:: 1 1 2 3
    :gutter: 3
 
+   .. grid-item-card:: Getting started
+      :link: getting-started
+      :link-type: doc
+
+      API credentials, login, sessions and session strings.
+
    .. grid-item-card:: Client
       :link: client
       :link-type: doc
@@ -69,6 +75,14 @@ Where to start
       :link-type: doc
 
       Messages, chats, users and the other objects you receive.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Guide
+   :hidden:
+
+   getting-started
+   accounts
 
 .. toctree::
    :maxdepth: 2

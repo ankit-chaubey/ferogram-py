@@ -22,12 +22,25 @@ from ...types import Peer, PollResults
 
 
 class PollMethods:
+    """Polls and votes."""
     async def send_poll(self, peer: Peer, question: str, answers: list[str], *,
                         quiz: bool = False, correct_index: int | None = None,
                         multiple_choice: bool = False, public_voters: bool = False,
                         shuffle_answers: bool = False, hide_results_until_close: bool = False,
                         close_period: int | None = None, close_date: int | None = None,
                         solution: str | None = None) -> None:
+        """Send a poll. Returns None.
+
+        `question` and `answers` are plain texts. For a quiz set `quiz=True` and pass the
+        position of the right answer in `correct_index`, counting from 0. `solution` is
+        the explanation shown after a quiz is answered. `multiple_choice` allows more
+        than one answer, and is ignored for quizzes. `public_voters=True` makes the
+        poll non-anonymous, `shuffle_answers` shuffles the answers for each user, and
+        `hide_results_until_close` hides the results until the poll is closed.
+
+        `close_period` is the number of seconds the poll stays open, and `close_date` is
+        a Unix timestamp at which it closes.
+        """
         input_peer = await self._resolve_peer(peer)
         poll: dict = {
             "_": "poll",
@@ -65,10 +78,21 @@ class PollMethods:
         })
 
     async def send_vote(self, peer: Peer, msg_id: int, options: list[bytes]) -> None:
+        """Vote in a poll.
+
+        `options` are the identifiers of the answers to vote for, as bytes. In polls
+        created by `send_poll()` the identifier of an answer is its position as one
+        byte, so the first answer is `b"\\x00"`.
+        """
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.sendVote", "peer": input_peer, "msg_id": msg_id, "options": options})
 
     async def get_poll_votes(self, peer: Peer, msg_id: int, limit: int = 100) -> list[tuple[int, bytes]]:
+        """Return who voted for what, up to `limit` entries.
+
+        Each entry is a `(user_id, option)` tuple. Telegram only provides this for polls
+        with public voters.
+        """
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getPollVotes",
@@ -80,12 +104,23 @@ class PollMethods:
         return [(v.get("user_id", 0), v.get("option", b"")) for v in votes]
 
     async def get_poll_results(self, peer: Peer, msg_id: int, poll_hash: int = 0) -> PollResults | None:
+        """Fetch the current results of a poll as `PollResults`.
+
+        Returns None if Telegram's response has no poll results. `poll_hash` is passed
+        to Telegram as is.
+        """
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getPollResults", "peer": input_peer, "msg_id": msg_id,
                                   "poll_hash": poll_hash})
         return PollResults.from_tl(result) if isinstance(result, dict) else None
 
     async def get_poll_stats(self, peer: Peer, msg_id: int) -> str:
+        """Return the public forwards of a channel message as a raw string.
+
+        Despite its name, this does not return poll statistics. It calls
+        `stats.getMessagePublicForwards` for the first 100 forwards, and `peer` must be
+        a channel.
+        """
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "stats.getMessagePublicForwards",

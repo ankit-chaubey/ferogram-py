@@ -23,9 +23,9 @@ import time
 class TransferHandle:
     """Pause / resume / cancel control for upload and download operations.
 
-    Mirrors ferogram's Rust TransferHandle. Create one, optionally pass it to
-    upload_file / download_media / upload_with_progress / download_with_progress,
-    and call pause() / resume() / cancel() from any coroutine or thread.
+    Mirrors ferogram's Rust TransferHandle. Create one, pass it as `handle` to
+    `upload_file()` or `download_media()`, and call pause() / resume() / cancel()
+    from any coroutine or thread.
 
     Progress is read via .progress() which returns a dict with keys:
         done       - bytes transferred so far
@@ -41,7 +41,7 @@ class TransferHandle:
 
         handle = TransferHandle()
         asyncio.get_event_loop().call_later(10, handle.cancel)
-        await client.upload_with_progress("big.mp4", on_progress=lambda d, t: print(f"{d}/{t}"), handle=handle)
+        await client.upload_file("big.mp4", on_progress=lambda d, t: print(f"{d}/{t}"), handle=handle)
     """
 
     def __init__(self) -> None:
@@ -64,12 +64,20 @@ class TransferHandle:
         self._cancelled = True
 
     def is_paused(self) -> bool:
+        """Return True while the transfer is paused."""
         return self._paused
 
     def is_cancelled(self) -> bool:
+        """Return True once `cancel()` has been called."""
         return self._cancelled
 
     def progress(self) -> dict:
+        """Return the current progress as a dict.
+
+        The keys are the ones listed in the class description: `done`, `total`,
+        `elapsed_ms`, `percent`, `speed_bps`, `eta_secs`, `speed_human` and
+        `bytes_human`.
+        """
         now_ms   = int(time.time() * 1000)
         elapsed  = max(now_ms - self._start_ms, 1)
         done     = self._done

@@ -26,6 +26,7 @@ from ...types import ChatAction, Message, ParseMode, Peer
 
 
 class MessageSendMethods:
+    """Sending, editing, deleting and forwarding messages."""
     async def send_message(self, peer: Peer, text: str, *,
                            parse_mode: ParseMode | str | None = None,
                            reply_to: int | None = None,

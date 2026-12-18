@@ -83,6 +83,7 @@ def create(fn: Predicate, name: str | None = None) -> Filter:
 
 
 def pattern(value: str | re.Pattern, flags: int = 0) -> re.Pattern:
+    """Compile `value` into a regular expression, or return it unchanged if it is already compiled."""
     return re.compile(value, flags) if isinstance(value, str) else value
 
 

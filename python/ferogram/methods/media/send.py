@@ -32,6 +32,7 @@ from .meta import audio_attr
 
 
 class SendMediaMethods:
+    """Sending photos, documents, audio, video, voice messages and stickers."""
     async def send_photo(self, peer: Peer, path: str, caption: str = "", *,
                          parse_mode: ParseMode | str | None = None,
                          reply_to: int | None = None) -> Message:

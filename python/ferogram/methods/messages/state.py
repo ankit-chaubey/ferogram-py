@@ -20,6 +20,7 @@ from ...types import Peer
 
 
 class MessageStateMethods:
+    """Pins, read state, reactions and drafts."""
     async def pin_message(self, peer: Peer, message_id: int, *, notify: bool = False) -> None:
         """Pin a message. Members are not notified unless `notify=True`."""
         input_peer = await self._resolve_peer(peer)
@@ -50,6 +51,10 @@ class MessageStateMethods:
         await self.mark_dialog_read(peer)
 
     async def mark_dialog_read(self, peer: Peer) -> None:
+        """Mark everything in a chat as read.
+
+        `mark_as_read()` calls this, and both do the same thing.
+        """
         input_peer = await self._resolve_peer(peer)
         if input_peer.get("_") == "inputPeerChannel":
             await self._rpc({"_": "channels.readHistory", "channel": input_peer, "max_id": 0})
@@ -57,6 +62,7 @@ class MessageStateMethods:
         await self._rpc({"_": "messages.readHistory", "peer": input_peer, "max_id": 0})
 
     async def clear_mentions(self, peer: Peer) -> None:
+        """Mark all unread mentions of you in a chat as read."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.readMentions", "peer": input_peer})
 
@@ -71,13 +77,20 @@ class MessageStateMethods:
         })
 
     async def read_reactions(self, peer: Peer) -> None:
+        """Mark all unread reactions to your messages in a chat as read."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.readReactions", "peer": input_peer})
 
     async def clear_recent_reactions(self) -> None:
+        """Clear the list of recently used reactions of your account."""
         await self._rpc({"_": "messages.clearRecentReactions"})
 
     async def get_reaction_list(self, peer: Peer, msg_id: int, limit: int = 100) -> list[tuple[int, str]]:
+        """Return who reacted to a message, up to `limit` entries.
+
+        Each entry is a `(peer_id, emoji)` tuple. `emoji` is an empty string for
+        reactions that are not a plain emoji, such as custom emoji.
+        """
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getMessageReactionsList",
@@ -112,6 +125,11 @@ class MessageStateMethods:
         })
 
     async def iter_reaction_users(self, peer: Peer, msg_id: int, *, reaction: str | None = None):
+        """Iterate over the reactions of a message as an async generator.
+
+        Each item is a raw reaction dict as returned by Telegram. Pass `reaction` with an
+        emoji to see only that reaction. Only the first 100 reactions are fetched.
+        """
         input_peer = await self._resolve_peer(peer)
         req: dict = {"_": "messages.getMessageReactionsList", "peer": input_peer, "id": msg_id, "limit": 100}
         if reaction:
@@ -122,16 +140,26 @@ class MessageStateMethods:
             yield r
 
     async def get_custom_emoji_documents(self, document_ids: list[int]) -> list[int]:
+        """Look up custom emoji by document ID.
+
+        Returns the IDs of the documents that Telegram found for `document_ids`.
+        """
         result = await self._rpc({"_": "messages.getCustomEmojiDocuments", "document_id": document_ids})
         docs = result if isinstance(result, list) else []
         return [d.get("id", 0) for d in docs if isinstance(d, dict)]
 
     async def save_draft(self, peer: Peer, text: str) -> None:
+        """Save `text` as the draft of a chat."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.saveDraft", "peer": input_peer, "message": text})
 
     async def clear_all_drafts(self) -> None:
+        """Delete the drafts of all chats."""
         await self._rpc({"_": "messages.clearAllDrafts"})
 
     async def sync_drafts(self) -> None:
+        """Ask Telegram to send all of your drafts again.
+
+        Nothing is returned. The drafts arrive as updates.
+        """
         await self._rpc({"_": "messages.getAllDrafts"})

@@ -324,6 +324,13 @@ class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, Enti
         return self._conn
 
     async def invoke(self, func: Any) -> dict:
+        """Send a raw TL request and return the result as a dict.
+
+        `func` is a TL request dict such as `{"_": "help.getConfig"}`, or a request
+        object from `ferogram.raw`. Peers are not resolved for you here. To have them
+        resolved, call methods through `client.raw` instead. `await app(func)` does the
+        same thing.
+        """
         if hasattr(func, "to_bytes"):
             tl_bytes = func.to_bytes()
         elif isinstance(func, dict):

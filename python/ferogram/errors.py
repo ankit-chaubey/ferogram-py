@@ -34,6 +34,14 @@ class RpcError(RuntimeError):
 
     @classmethod
     def from_runtime(cls, exc: BaseException) -> RuntimeError:
+        """Convert an exception from the native layer into the matching `RpcError`.
+
+        The error name is read from the message and mapped to the subclass of the same
+        name. If there is none, the numeric code picks `BadRequest`, `Unauthorized`,
+        `Forbidden`, `NotAcceptable` or `ServerError`, and `RpcError` is the fallback.
+        Flood waits become `FloodWait`. An exception whose message has no error name is
+        returned as is if it is a `RuntimeError`, and wrapped in one otherwise.
+        """
         msg = str(exc)
         m = _NAME.search(msg)
         if m is None:
@@ -54,11 +62,24 @@ class RpcError(RuntimeError):
         return kind(msg, code, name, value)
 
 
-class BadRequest(RpcError): ...
-class Unauthorized(RpcError): ...
-class Forbidden(RpcError): ...
-class NotAcceptable(RpcError): ...
-class ServerError(RpcError): ...
+class BadRequest(RpcError):
+    """The request was wrong (code 400). The error name says what is wrong with it."""
+
+
+class Unauthorized(RpcError):
+    """The session is not authorized (code 401), for example because it expired or was ended."""
+
+
+class Forbidden(RpcError):
+    """The account is not allowed to do this (code 403)."""
+
+
+class NotAcceptable(RpcError):
+    """Telegram refused the request (code 406). Like `BadRequest`, but an app is not expected to show it to the user."""
+
+
+class ServerError(RpcError):
+    """An internal error on Telegram's side (code 500). Trying again later usually helps."""
 
 
 class FloodWait(RpcError):
@@ -75,21 +96,64 @@ class FloodWait(RpcError):
         return self.value or 0
 
 
-class PeerIdInvalid(BadRequest): ...
-class UsernameNotOccupied(BadRequest): ...
-class UsernameInvalid(BadRequest): ...
-class MessageIdInvalid(BadRequest): ...
-class MessageNotModified(BadRequest): ...
-class MessageEmpty(BadRequest): ...
-class ChatAdminRequired(BadRequest): ...
-class UserNotParticipant(BadRequest): ...
-class AuthKeyUnregistered(Unauthorized): ...
-class SessionRevoked(Unauthorized): ...
-class SessionExpired(Unauthorized): ...
-class SessionPasswordNeeded(Unauthorized): ...
-class UserDeactivated(Unauthorized): ...
-class ChatWriteForbidden(Forbidden): ...
-class UserIsBlocked(Forbidden): ...
+class PeerIdInvalid(BadRequest):
+    """The peer ID is invalid, or Telegram has no record of this peer for the account."""
+
+
+class UsernameNotOccupied(BadRequest):
+    """No one uses this username."""
+
+
+class UsernameInvalid(BadRequest):
+    """The username is not valid, for example because of its length or characters."""
+
+
+class MessageIdInvalid(BadRequest):
+    """The message ID is invalid."""
+
+
+class MessageNotModified(BadRequest):
+    """An edit would leave the message as it is, because the new text and markup are the same."""
+
+
+class MessageEmpty(BadRequest):
+    """The message has no content."""
+
+
+class ChatAdminRequired(BadRequest):
+    """The action needs admin rights in the chat."""
+
+
+class UserNotParticipant(BadRequest):
+    """The user is not a member of the chat."""
+
+
+class AuthKeyUnregistered(Unauthorized):
+    """Telegram does not know the session's auth key, usually because the session was ended. Log in again."""
+
+
+class SessionRevoked(Unauthorized):
+    """The session was ended, for example from another device. Log in again."""
+
+
+class SessionExpired(Unauthorized):
+    """The session has expired. Log in again."""
+
+
+class SessionPasswordNeeded(Unauthorized):
+    """The account uses two-step verification and needs its password to finish logging in."""
+
+
+class UserDeactivated(Unauthorized):
+    """The account was deleted or deactivated."""
+
+
+class ChatWriteForbidden(Forbidden):
+    """The account can't send messages to this chat."""
+
+
+class UserIsBlocked(Forbidden):
+    """The user has blocked this account."""
 
 
 def _all_subclasses(base: type) -> list[type]:

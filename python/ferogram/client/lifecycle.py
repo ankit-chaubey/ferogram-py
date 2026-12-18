@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 
 
 class LifecycleMixin:
+    """Start, stop and run."""
     async def start(
         self,
         *,

@@ -21,6 +21,7 @@ from typing import Callable
 
 
 class HandlerMixin:
+    """Handler registration and the on_* decorators."""
     def _add_handler(self, event_type: str, func: Callable, filters: list, group: int) -> None:
         if group not in self._handlers[event_type]:
             self._handlers[event_type][group] = []

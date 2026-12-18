@@ -29,6 +29,7 @@ from ._progress import run_with_progress
 
 
 class DownloadMethods:
+    """Downloading media from messages."""
     async def download_media(self, peer: Peer, msg_id: int, path: str, *,
                              on_progress: "Callable[[int, int], None] | None" = None,
                              handle: "TransferHandle | None" = None,

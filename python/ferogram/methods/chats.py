@@ -94,6 +94,7 @@ class ChatMethods(ChatPhotoMethods):
             await self._rpc({"_": "messages.deleteChatUser", "chat_id": input_peer.get("chat_id", 0), "user_id": {"_": "inputUserSelf"}})
 
     async def get_online_count(self, peer: Peer) -> int:
+        """Return how many members of a chat are online, as reported by Telegram."""
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({"_": "messages.getOnlines", "peer": input_peer})
         return result.get("onlines", 0) if isinstance(result, dict) else 0
@@ -105,10 +106,20 @@ class ChatMethods(ChatPhotoMethods):
         return found
 
     async def create_group(self, title: str, user_ids: list[int]) -> _Chat:
+        """Create a basic group and return it as a `Chat`.
+
+        `user_ids` are the users to add. Raises `RuntimeError` if Telegram's answer does
+        not contain the new chat.
+        """
         result = await self._rpc({"_": "messages.createChat", "users": user_ids, "title": title})
         return self._created_chat(result)
 
     async def create_channel(self, title: str, about: str = "", broadcast: bool = True) -> _Chat:
+        """Create a channel or a supergroup and return it as a `Chat`.
+
+        `broadcast=True` (default) creates a channel, and `broadcast=False` creates a
+        supergroup. `about` is the description.
+        """
         result = await self._rpc({
             "_": "channels.createChannel",
             "title": title,
@@ -119,13 +130,19 @@ class ChatMethods(ChatPhotoMethods):
         return self._created_chat(result)
 
     async def delete_channel(self, peer: Peer) -> None:
+        """Delete a channel or supergroup. Telegram only allows its owner to do this."""
         channel = await self._resolve_peer(peer)
         await self._rpc({"_": "channels.deleteChannel", "channel": channel})
 
     async def delete_chat(self, chat_id: int) -> None:
+        """Delete a basic group by its ID.
+
+        Use `delete_channel()` for channels and supergroups.
+        """
         await self._rpc({"_": "messages.deleteChat", "chat_id": chat_id})
 
     async def edit_chat_title(self, peer: Peer, title: str) -> None:
+        """Change the title of a group, supergroup or channel."""
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if "Channel" in t:
@@ -134,18 +151,32 @@ class ChatMethods(ChatPhotoMethods):
             await self._rpc({"_": "messages.editChatTitle", "chat_id": input_peer.get("chat_id", 0), "title": title})
 
     async def edit_chat_about(self, peer: Peer, about: str) -> None:
+        """Change the description of a chat."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.editChatAbout", "peer": input_peer, "about": about})
 
     async def set_history_ttl(self, peer: Peer, period: int) -> None:
+        """Set the auto-delete timer of a chat.
+
+        `period` is the lifetime of messages in seconds, and 0 turns auto-delete off.
+        """
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.setHistoryTTL", "peer": input_peer, "period": period})
 
     async def migrate_chat(self, chat_id: int) -> _Chat:
+        """Convert a basic group into a supergroup and return the supergroup as a `Chat`.
+
+        `chat_id` is the ID of the basic group.
+        """
         result = await self._rpc({"_": "messages.migrateChat", "chat_id": chat_id})
         return self._created_chat(result)
 
     async def set_chat_reactions(self, peer: Peer, reactions: str) -> None:
+        """Choose which reactions members may use in a chat.
+
+        `reactions` is `"all"`, `"none"`, or a comma separated list of emoji such as
+        `"👍,❤"`.
+        """
         input_peer = await self._resolve_peer(peer)
         if reactions == "all":
             allowed = {"_": "chatReactionsAll"}
@@ -157,6 +188,11 @@ class ChatMethods(ChatPhotoMethods):
         await self._rpc({"_": "messages.setChatAvailableReactions", "peer": input_peer, "available_reactions": allowed})
 
     async def toggle_forum(self, peer: Peer, enabled: bool, tabs: bool = False, sidebar: bool = False) -> None:
+        """Turn topics on or off in a supergroup.
+
+        `enabled` switches forum mode. `tabs` and `sidebar` are passed to Telegram as is.
+        `peer` must be a supergroup.
+        """
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "channels.toggleForum",
@@ -167,6 +203,7 @@ class ChatMethods(ChatPhotoMethods):
         })
 
     async def get_forum_topics(self, peer: Peer, limit: int = 100) -> list[ForumTopic]:
+        """Return the topics of a forum as a list of `ForumTopic`, up to `limit`."""
         input_peer = await self._resolve_peer(peer)
         result = await self._rpc({
             "_": "messages.getForumTopics",
@@ -182,6 +219,11 @@ class ChatMethods(ChatPhotoMethods):
     async def create_forum_topic(self, peer: Peer, title: str,
                                   icon_color: int | None = None,
                                   icon_emoji_id: int | None = None) -> None:
+        """Create a topic in a forum. Returns None.
+
+        `icon_color` is an RGB color as an integer and `icon_emoji_id` is the ID of a
+        custom emoji to use as the icon.
+        """
         input_peer = await self._resolve_peer(peer)
         req: dict = {
             "_": "messages.createForumTopic",
@@ -199,6 +241,11 @@ class ChatMethods(ChatPhotoMethods):
                                 title: str | None = None,
                                 closed: bool | None = None,
                                 hidden: bool | None = None) -> None:
+        """Edit a forum topic.
+
+        `topic_id` is the ID of the topic. `title` renames it, `closed` closes or reopens
+        it and `hidden` hides or shows it. Arguments left as None are not changed.
+        """
         input_peer = await self._resolve_peer(peer)
         req: dict = {"_": "messages.editForumTopic", "peer": input_peer, "topic_id": topic_id}
         if title is not None:
@@ -210,21 +257,39 @@ class ChatMethods(ChatPhotoMethods):
         await self._rpc(req)
 
     async def delete_forum_topic_history(self, peer: Peer, top_msg_id: int) -> None:
+        """Delete all messages of a forum topic.
+
+        `top_msg_id` is the ID of the topic.
+        """
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.deleteTopicHistory", "peer": input_peer, "top_msg_id": top_msg_id})
 
 
     async def get_broadcast_stats(self, peer: Peer, dark: bool = False) -> BroadcastStats:
+        """Return the statistics of a channel as `BroadcastStats`.
+
+        `dark=True` asks for graph colors that suit a dark theme. You need admin rights
+        and Telegram must have statistics available for the channel.
+        """
         channel = await self._resolve_peer(peer)
         result = await self._rpc({"_": "stats.getBroadcastStats", "channel": channel, "dark": dark})
         return BroadcastStats.from_tl(result if isinstance(result, dict) else {})
 
     async def get_megagroup_stats(self, peer: Peer, dark: bool = False) -> MegagroupStats:
+        """Return the statistics of a supergroup as `MegagroupStats`.
+
+        `dark` works as in `get_broadcast_stats()`.
+        """
         channel = await self._resolve_peer(peer)
         result = await self._rpc({"_": "stats.getMegagroupStats", "channel": channel, "dark": dark})
         return MegagroupStats.from_tl(result if isinstance(result, dict) else {})
 
     async def get_chat_full(self, peer: Peer) -> tuple[int, str, int | None]:
+        """Return `(chat_id, about, participants_count)` for a chat.
+
+        `about` is the description. `participants_count` is None when Telegram doesn't
+        give one.
+        """
         input_peer = await self._resolve_peer(peer)
         t = input_peer.get("_", "")
         if "Channel" in t:

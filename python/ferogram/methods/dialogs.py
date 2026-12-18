@@ -57,6 +57,11 @@ class DialogMethods:
         return [Dialog.from_tl(d) for d in dialogs if isinstance(d, dict)]
 
     async def get_pinned_dialogs(self, folder_id: int = 0) -> list[int]:
+        """Return the IDs of the pinned chats in a folder.
+
+        `folder_id` is 0 for the main chat list (default) and 1 for the archive. Pinned
+        communities are returned as the negative number `-(1_000_000_000 + community_id)`.
+        """
         result = await self._rpc({"_": "messages.getPinnedDialogs", "folder_id": folder_id})
         dialogs = result.get("dialogs", []) if isinstance(result, dict) else []
         out = []
@@ -74,6 +79,7 @@ class DialogMethods:
         return out
 
     async def archive_chat(self, peer: Peer) -> None:
+        """Move a chat to the archive."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "folders.editPeerFolders",
@@ -81,6 +87,7 @@ class DialogMethods:
         })
 
     async def unarchive_chat(self, peer: Peer) -> None:
+        """Move a chat out of the archive into the main chat list."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({
             "_": "folders.editPeerFolders",
@@ -88,17 +95,28 @@ class DialogMethods:
         })
 
     async def pin_dialog(self, peer: Peer) -> None:
+        """Pin a chat to the top of your chat list."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.toggleDialogPin", "peer": {"_": "inputDialogPeer", "peer": input_peer}, "pinned": True})
 
     async def unpin_dialog(self, peer: Peer) -> None:
+        """Unpin a chat from your chat list."""
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.toggleDialogPin", "peer": {"_": "inputDialogPeer", "peer": input_peer}, "pinned": False})
 
     async def delete_dialog(self, peer: Peer) -> None:
+        """Delete the history of a chat, for you only.
+
+        Other members keep their messages. See `delete_chat_history()` for more control.
+        """
         await self.delete_chat_history(peer, max_id=0, revoke=False)
 
     async def delete_chat_history(self, peer: Peer, max_id: int = 0, revoke: bool = False) -> None:
+        """Delete messages of a chat in bulk.
+
+        Messages up to and including `max_id` are deleted, and 0 deletes everything.
+        `revoke=True` deletes them for the other side as well, where Telegram allows it.
+        """
         input_peer = await self._resolve_peer(peer)
         await self._rpc({"_": "messages.deleteHistory", "peer": input_peer, "max_id": max_id, "revoke": revoke})
 

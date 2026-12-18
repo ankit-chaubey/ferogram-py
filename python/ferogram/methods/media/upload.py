@@ -35,6 +35,7 @@ from ._progress import run_with_progress
 
 
 class UploadMethods:
+    """Uploading files."""
     async def upload_file(self, path: str, *, on_progress: "Callable[[int, int], None] | None" = None,
                           handle: "TransferHandle | None" = None) -> dict:
         """Upload a file and return the inputFile dict.
@@ -258,6 +259,10 @@ class UploadMethods:
         }
 
     async def upload_media(self, peer: Peer, path: str) -> int | None:
+        """Send a local file to a chat as a document and return the ID of the sent message.
+
+        `send_document()` does the same and returns the whole `Message`, so prefer it.
+        """
         result = await self.send_document(peer, path)
         msg = result.get("updates", [{}])[0] if isinstance(result.get("updates"), list) else {}
         return msg.get("id")
