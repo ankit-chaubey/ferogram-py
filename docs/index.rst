@@ -1,13 +1,19 @@
 ferogram
 ========
 
-Asynchronous Telegram MTProto framework for users and bots, powered by a Rust core.
+An elegant, modern and asynchronous Telegram MTProto framework for Python.
+Build user clients and bots on a fast Rust core.
 
 .. code-block:: python
 
    from ferogram import Client, filters
 
-   app = Client("mybot", api_id=0, api_hash="", bot_token="123:TOKEN")
+   app = Client(
+       "mybot",
+       api_id=0,
+       api_hash="",
+       bot_token="123:TOKEN",
+   )
 
    @app.on_message(filters.command("start"))
    async def start(client, message):
@@ -15,8 +21,14 @@ Asynchronous Telegram MTProto framework for users and bots, powered by a Rust co
 
    app.run()
 
-Install with ``pip install ferogram``. Source is on
-`GitHub <https://github.com/ankit-chaubey/ferogram-py>`_.
+Install
+-------
+
+.. code-block:: bash
+
+   pip install ferogram
+
+The source code is on `GitHub <https://github.com/ankit-chaubey/ferogram-py>`_.
 
 Where to start
 --------------
