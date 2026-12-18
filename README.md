@@ -9,11 +9,11 @@
 ![Telegram](https://img.shields.io/badge/Telegram-FerogramChat-06B6D4?style=flat-square&logo=telegram&logoColor=white)
 ![Docs](https://img.shields.io/readthedocs/ferogram?style=flat-square&logo=readthedocs&logoColor=white&color=2563EB)
 
-**Elegant, modern and asynchronous Telegram MTProto API framework in Python for users and bots**
+> **Elegant, modern and asynchronous Telegram MTProto API framework in Python for users and bots**
 
 </div>
 
-Powered by a high-performance [Rust core](https://github.com/ankit-chaubey/ferogram) that takes care of networking, encryption, and session management so you can focus on writing clean, idiomatic Python.
+Powered by a high-performance [`Rust core`](https://github.com/ankit-chaubey/ferogram) that takes care of networking, encryption, and session management so you can focus on writing clean, idiomatic Python.
 
 ---
 
@@ -23,7 +23,8 @@ Most of the heavy lifting in an MTProto client happens behind the scenes; networ
 
 For most applications, the high-level API is all you'll need. But if you want to use a brand-new Telegram feature or need something more advanced, you can always drop down to the raw MTProto API and invoke requests directly.
 
-The goal is to stay out of your way: simple things should be simple, and advanced things should still be possible.
+The goal is to stay out of your way:
+> simple things should be simple, and advanced things should still be possible.
 
 > Documentation: [ferogram.readthedocs.io](https://ferogram.readthedocs.io/en/latest/)
 
@@ -32,22 +33,27 @@ The goal is to stay out of your way: simple things should be simple, and advance
 ## Install
 
 ```bash
-pip install ferogram
+pip install -U ferogram
 ```
 
 <details>
 <summary>Building from source</summary>
 
 ```bash
+pip install -U --force-reinstall https://github.com/ankit-chaubey/ferogram-py/archive/refs/heads/main.zip
+```
+Or clone the repository and build it using Make:
+```bash
+git clone https://github.com/ankit-chaubey/ferogram-py.git
+cd ferogram-py
 make dev      # editable install into .venv (builds the Rust extension)
 make build    # release wheel for this machine
 make codegen  # regenerate TL code without a Rust rebuild
 make test     # run tests
 make clean    # wipe .venv, target, dist, generated/
 ```
-
-On Termux: `pkg install rust clang python` first.
-Rust-only change, don't want to wait on codegen: `FEROGRAM_SKIP_CODEGEN=1 maturin develop`
+> On Termux: `pkg install rust clang python` first.
+> Rust-only change, don't want to wait on codegen: `FEROGRAM_SKIP_CODEGEN=1 maturin develop`
 
 </details>
 
@@ -87,7 +93,7 @@ app.run()
 
 </details>
 
-Credentials also work from env vars: `API_ID`, `API_HASH`, `BOT_TOKEN`.
+
 
 More in [`examples/`](./examples).
 
@@ -109,7 +115,8 @@ The compiled extension (`_ferogram.so`) stays deliberately small: networking, en
 <details>
 <summary>Prebuilt Wheels for your platform</summary>
 
-Wheels ship prebuilt for Linux (x86_64, aarch64), macOS (x86_64, arm64), Windows (x86_64), and Android/Termux (aarch64, x86_64). `pip install ferogram` grabs the right one on its own.
+> Wheels ship prebuilt for Linux (x86_64, aarch64), macOS (x86_64, arm64), Windows (x86_64), and Android/Termux (aarch64, x86_64).
+> `pip install -U ferogram` grabs the right one on its own.
 
 </details>
 
@@ -123,10 +130,6 @@ This project is dual-licensed under:
 - Apache License 2.0
 
 You may choose either license.
-
-You are free to use, modify, and distribute this software, including for commercial use, provided the original license and copyright notice are included.
-
-See [`LICENSE-MIT`](https://github.com/ankit-chaubey/ferogram-py/blob/main/LICENSE-MIT) and [`LICENSE-APACHE`](https://github.com/ankit-chaubey/ferogram-py/blob/main/LICENSE-APACHE) for full details.
 
 ---
 
