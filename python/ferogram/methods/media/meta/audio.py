@@ -19,6 +19,12 @@ except ImportError:
 
 
 def read_tags(path):
+    """Read duration, title and artist from an audio file.
+
+    Returns a dict with any of `duration` (seconds), `title` and `performer`.
+    Returns an empty dict if the optional `mutagen` package isn't installed or
+    the file can't be read.
+    """
     if mutagen is None:
         return {}
     try:
@@ -40,6 +46,12 @@ def read_tags(path):
 
 
 def audio_attr(path, title=None, performer=None, duration=None):
+    """Build the audio attribute used by `send_audio()`.
+
+    `title`, `performer` and `duration` that you pass win, and missing ones are
+    filled from the file's tags via `read_tags()`. Returns None when none of the
+    three is known.
+    """
     found = read_tags(path)
     vals = {
         "title": title if title is not None else found.get("title"),

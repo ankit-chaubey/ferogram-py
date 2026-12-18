@@ -92,6 +92,13 @@ class Chat:
 
     @classmethod
     def stub(cls, chat_id: int, channel_post: bool = False) -> "Chat":
+        """Build a `Chat` from just an ID, without any Telegram request.
+
+        The type is worked out from the ID: positive is a private chat, negative is
+        a basic group, and `-100...` is a supergroup, or a channel if
+        `channel_post=True`. Title and username are empty and `access_hash` is 0,
+        so use `get_chat()` when you need the real details.
+        """
         if chat_id > 0:
             kind = ChatType.PRIVATE
         elif chat_id > -_GROUP_LIMIT:
