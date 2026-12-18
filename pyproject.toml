@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name        = "ferogram"
-version     = "0.5.6"
+version     = "0.5.7"
 description = "Elegant, modern and asynchronous Telegram MTProto API framework in Python for users and bots, powered by Rust."
 readme      = "README.md"
 license     = { text = "MIT OR Apache-2.0" }
@@ -30,7 +30,7 @@ requires-python = ">=3.10"
 [project.urls]
 Homepage      = "https://ferogram.dev"
 Source        = "https://github.com/ankit-chaubey/ferogram-py"
-Documentation = "https://python.ferogram.dev"
+Documentation = "https://ferogram.readthedocs.io/en/latest/"
 Tracker       = "https://github.com/ankit-chaubey/ferogram-py/issues"
 Author        = "https://github.com/ankit-chaubey"
 

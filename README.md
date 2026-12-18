@@ -24,7 +24,7 @@ For most applications, the high-level API is all you'll need. But if you want to
 
 The goal is to stay out of your way: simple things should be simple, and advanced things should still be possible.
 
-> Quick API reference: [FEATURES.md](./FEATURES.md)
+> Documentation: [ferogram.readthedocs.io](https://ferogram.readthedocs.io/en/latest/)
 
 ---
 
@@ -78,34 +78,12 @@ app = Client("myaccount", api_id=0, api_hash="", phone="+1234567890")
 
 async def main():
     async with app as client:
-        await client.send_message("me", "logged in")
+        await client.send_message("me", "Hello, from ferogram!")
 
 asyncio.run(main())
 ```
 
 Credentials also work from env vars: `API_ID`, `API_HASH`, `BOT_TOKEN`.
-
-## A taste of the API
-
-Messages, chats, users and media are typed objects, and filters combine with `&`, `|` and `~`. The original
-Telegram object is always available as `.raw`.
-
-```python
-from ferogram import Client, filters
-
-app = Client("mybot", bot_token="123:TOKEN")
-
-@app.on_message(filters.private & filters.photo)
-async def save(client, message):
-    path = await message.download("photo.jpg")
-    await message.reply(f"Saved {message.photo.width}x{message.photo.height} photo to {path}")
-
-@app.on_message(filters.command("where"))
-async def where(client, message):
-    await message.reply(f"This is a {message.chat.type} chat, id {message.chat_id}")
-
-app.run()
-```
 
 More in [`examples/`](./examples).
 
