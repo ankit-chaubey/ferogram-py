@@ -1,0 +1,9 @@
+/* Calmer headings, tables and code blocks. */
+h1 { letter-spacing: -0.02em; }
+table.docutils { width: 100%; }
+table.docutils td:first-child { white-space: nowrap; }
+div.highlight { border-radius: 8px; }
+
+/* Landing page cards. */
+.sd-card { border-radius: 10px; transition: transform .12s ease, box-shadow .12s ease; }
+.sd-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); }

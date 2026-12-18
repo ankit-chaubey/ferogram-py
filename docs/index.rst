@@ -18,9 +18,52 @@ Asynchronous Telegram MTProto framework for users and bots, powered by a Rust co
 Install with ``pip install ferogram``. Source is on
 `GitHub <https://github.com/ankit-chaubey/ferogram-py>`_.
 
+Where to start
+--------------
+
+.. grid:: 1 1 2 3
+   :gutter: 3
+
+   .. grid-item-card:: Client
+      :link: client
+      :link-type: doc
+
+      Create a client, log in, run it and register handlers.
+
+   .. grid-item-card:: Messages
+      :link: messages
+      :link-type: doc
+
+      Send, edit, delete and read message history.
+
+   .. grid-item-card:: Filters
+      :link: filters
+      :link-type: doc
+
+      Choose which updates reach a handler and combine them.
+
+   .. grid-item-card:: Media
+      :link: media
+      :link-type: doc
+
+      Upload and download photos, documents, video and audio.
+
+   .. grid-item-card:: Bots
+      :link: bots
+      :link-type: doc
+
+      Inline queries, callbacks and bot-only features.
+
+   .. grid-item-card:: Types
+      :link: types
+      :link-type: doc
+
+      Messages, chats, users and the other objects you receive.
+
 .. toctree::
    :maxdepth: 2
    :caption: API reference
+   :hidden:
 
    client
    messages
