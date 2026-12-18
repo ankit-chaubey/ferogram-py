@@ -7,6 +7,7 @@
 ![Downloads](https://img.shields.io/pepy/dt/ferogram?style=flat-square&color=14B8A6)
 ![License](https://img.shields.io/badge/License-MIT%20%7C%20Apache--2.0-64748B?style=flat-square)
 ![Telegram](https://img.shields.io/badge/Telegram-FerogramChat-06B6D4?style=flat-square&logo=telegram&logoColor=white)
+![Docs](https://img.shields.io/readthedocs/ferogram?style=flat-square&logo=readthedocs&logoColor=white&color=2563EB)
 
 **Elegant, modern and asynchronous Telegram MTProto API framework in Python for users and bots**
 
@@ -98,7 +99,7 @@ fero_log.setup(level=10)   # DEBUG
 
 ## Architecture
 
-![architecture](https://github.com/ankit-chaubey/ferogram-py/blob/main/assets/architecture.svg)
+![architecture](https://raw.githubusercontent.com/ankit-chaubey/ferogram-py/main/assets/architecture.svg)
 
 The compiled extension (`_ferogram.so`) stays deliberately small: networking, encryption, session storage, and MTProto internals live in Rust. Everything you touch day to day, the client, handlers, filters, is plain Python and can change without a recompile.
 
