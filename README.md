@@ -13,13 +13,13 @@
 
 </div>
 
-Powered by a high-performance [Rust core](https://github.com/ankit-chaubey/ferogram) that takes care of networking, encryption, TL parsing, and session management so you can focus on writing clean, idiomatic Python.
+Powered by a high-performance [Rust core](https://github.com/ankit-chaubey/ferogram) that takes care of networking, encryption, and session management so you can focus on writing clean, idiomatic Python.
 
 ---
 
 ## Why ferogram-py?
 
-Most of the heavy lifting in an MTProto client happens behind the scenes; networking, encryption, TL parsing, and keeping up with updates. ferogram-py lets a Rust core handle all of that, while exposing a clean, Pythonic API.
+Most of the heavy lifting in an MTProto client happens behind the scenes; networking, encryption, and keeping up with updates. ferogram-py lets a Rust core handle all of that, while exposing a clean, Pythonic API.
 
 For most applications, the high-level API is all you'll need. But if you want to use a brand-new Telegram feature or need something more advanced, you can always drop down to the raw MTProto API and invoke requests directly.
 
@@ -55,20 +55,6 @@ Rust-only change, don't want to wait on codegen: `FEROGRAM_SKIP_CODEGEN=1 maturi
 
 ## Quick start
 
-**Bot:**
-
-```python
-from ferogram import Client, filters
-
-app = Client("mybot", api_id=0, api_hash="", bot_token="123:TOKEN")
-
-@app.on_message(filters.command("start"))
-async def start(client, message):
-    await message.reply("Hello!")
-
-app.run()
-```
-
 **User:**
 
 ```python
@@ -83,6 +69,23 @@ async def main():
 
 asyncio.run(main())
 ```
+
+<details>
+<summary>Bot example</summary>
+
+```python
+from ferogram import Client, filters
+
+app = Client("mybot", api_id=0, api_hash="", bot_token="123:TOKEN")
+
+@app.on_message(filters.command("start"))
+async def start(client, message):
+    await message.reply("Hello!")
+
+app.run()
+```
+
+</details>
 
 Credentials also work from env vars: `API_ID`, `API_HASH`, `BOT_TOKEN`.
 
