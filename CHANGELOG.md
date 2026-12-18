@@ -1,5 +1,7 @@
 ## Unreleased
 
+## 0.5.6 (18-12-2026)
+
 ### Changed
 - Layer 237 (from 236) and the published ferogram crates 0.6.9 from crates.io (was a git rev, commit fac3510). The Rust side and `schema/api.tl` are on the same layer.
 - `feed.feedMessages` and `feed.feedMessagesNotModified` carry the new `settings` field (`FeedSettings`), so their constructor IDs changed. `feed.getFeed` changed too. Check any raw call or handler that builds or reads them.
