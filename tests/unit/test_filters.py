@@ -194,7 +194,7 @@ def test_length_filters():
 
 
 def test_bot_filters():
-    assert F.bot(NS(sender=NS(bot=True)))
-    assert F.no_bot(NS(sender=NS(bot=False)))
-    assert F.no_bot(NS(sender=None))
-    assert not F.bot(NS(sender=None))
+    assert F.bot(NS(from_user=NS(is_bot=True)))
+    assert F.no_bot(NS(from_user=NS(is_bot=False)))
+    assert F.no_bot(NS(from_user=None))
+    assert not F.bot(NS(from_user=None))

@@ -515,9 +515,9 @@ def test_chat_actions_serialize():
         sent.append(req)
 
     c._resolve_peer, c._rpc = resolve, rpc
-    for action in ("typing", "upload_photo", "upload_video", "upload_audio", "upload_document", "upload_video_note", "cancel"):
+    for action in ("typing", "upload_photo", "upload_video", "upload_audio", "upload_document", "upload_video_note", "record_round", "upload_round", "cancel"):
         run(c.send_chat_action("x", action))
-    assert len(sent) == 7
+    assert len(sent) == 9
     for req in sent:
         action = req["action"]
         want = 4 + 4 * len([f for f in SCHEMA[action["_"]][1] if f[2] is None])

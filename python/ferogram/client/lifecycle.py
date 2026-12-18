@@ -103,6 +103,7 @@ class LifecycleMixin:
             await self._conn.save_session()
         else:
             self._log.info("reusing existing session")
+        await self.get_me()
         return self
 
     async def stop(self) -> None:

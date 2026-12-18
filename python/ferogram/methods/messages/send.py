@@ -191,6 +191,8 @@ class MessageSendMethods:
             "upload_photo": "sendMessageUploadPhotoAction",
             "upload_document": "sendMessageUploadDocumentAction",
             "find_location": "sendMessageGeoLocationAction",
+            "record_round": "sendMessageRecordRoundAction",
+            "upload_round": "sendMessageUploadRoundAction",
             "record_video_note": "sendMessageRecordRoundAction",
             "upload_video_note": "sendMessageUploadRoundAction",
             "choose_sticker": "sendMessageChooseStickerAction",

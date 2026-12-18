@@ -72,7 +72,7 @@ reply = _flag("reply", lambda m: _attr("reply_to_message_id", None)(m) is not No
 forwarded = _flag("forwarded", lambda m: _attr("forward_from_id", None)(m) is not None)
 via_bot = _flag("via_bot", lambda m: _attr("via_bot_id", None)(m) is not None)
 pinned = _flag("pinned", _attr("pinned"))
-bot = _flag("bot", lambda m: getattr(getattr(m, "sender", None), "bot", False))
+bot = _flag("bot", lambda m: bool(getattr(getattr(inner(m), "from_user", None), "is_bot", False)))
 no_bot = _flag("no_bot", lambda m: not bot(m))
 scheduled = _flag("scheduled", lambda m: getattr(m, "date", 0) == 0)
 

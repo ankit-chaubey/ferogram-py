@@ -66,7 +66,6 @@ app = Client(
     proxy=None,
     allow_ipv6=False,
     dc_addr=None,
-    probe_transport=False,
     resilient_connect=False,
 
     session_string=None,
@@ -74,8 +73,7 @@ app = Client(
     catch_up=False,
     pfs=False,
     update_queue_capacity=None,
-    update_overflow=None,
-    low_memory_mode=False,
+    update_overflow="drop_oldest",
 
     device=None,
     system_version=None,
@@ -84,9 +82,6 @@ app = Client(
     system_lang_code=None,
     lang_pack=None,
 
-    allow_missing_channel_hash=False,
-    auto_resolve_peers=False,
-    in_memory=False,
 )
 ```
 

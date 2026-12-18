@@ -1,5 +1,11 @@
 ## Unreleased
 
+### Fixed
+- `send_chat_action` accepts `"record_round"` and `"upload_round"`, the values of `ChatAction.RECORD_ROUND` and `UPLOAD_ROUND`. They used to be sent as an invalid TL type. `"record_video_note"` and `"upload_video_note"` still work.
+- `filters.bot` and `filters.no_bot` read `message.from_user.is_bot`. They used `message.sender`, which `Message` does not have, so `bot` never matched and `no_bot` always did.
+- `start()` calls `get_me()`, so `filters.command` ignores commands addressed to other bots (`/start@otherbot`) without a manual `get_me()` call.
+- `FEATURES.md` no longer lists `Client` options that do not exist, and shows the real `update_overflow` default.
+
 ## 0.5.6 (18-12-2026)
 
 ### Changed
