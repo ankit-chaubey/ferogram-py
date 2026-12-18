@@ -36,6 +36,7 @@ Author        = "https://github.com/ankit-chaubey"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+meta = ["mutagen>=1.47"]
 
 [tool.maturin]
 python-source = "python"

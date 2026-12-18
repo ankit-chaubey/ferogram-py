@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import mimetypes
 import os
 
@@ -27,6 +28,7 @@ from ...transfer import (
     _VOICE_MIME,
 )
 from ...types import Message, ParseMode, Peer
+from .meta import audio_attr
 
 
 class SendMediaMethods:
@@ -58,7 +60,9 @@ class SendMediaMethods:
 
     async def send_document(self, peer: Peer, path: str, caption: str = "", mime_type: str | None = None, *,
                              parse_mode: ParseMode | str | None = None,
-                             reply_to: int | None = None) -> Message:
+                             reply_to: int | None = None,
+                             attributes: list | None = None,
+                             thumb: str | None = None) -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
         plain_cap, cap_entities = self._parse_text(caption, parse_mode)
@@ -66,15 +70,21 @@ class SendMediaMethods:
         file_input = await self.upload_file(path)
         if mime_type is None:
             mime_type = "application/octet-stream"
+        media: dict = {
+            "_": "inputMediaUploadedDocument",
+            "file": file_input,
+            "mime_type": mime_type,
+            "attributes": [
+                {"_": "documentAttributeFilename", "file_name": os.path.basename(path)},
+                *(attributes or []),
+            ],
+        }
+        if thumb is not None:
+            media["thumb"] = await self.upload_file(thumb)
         req: dict = {
             "_": "messages.sendMedia",
             "peer": input_peer,
-            "media": {
-                "_": "inputMediaUploadedDocument",
-                "file": file_input,
-                "mime_type": mime_type,
-                "attributes": [{"_": "documentAttributeFilename", "file_name": os.path.basename(path)}],
-            },
+            "media": media,
             "message": plain_cap,
             "random_id": _rand_i64(),
         }
@@ -85,10 +95,16 @@ class SendMediaMethods:
         resp = await self._rpc(req)
         return self._extract_sent_message(resp, text=plain_cap, peer_id=input_peer)
 
-    async def send_audio(self, peer: Peer, path: str, caption: str = "") -> Message:
+    async def send_audio(self, peer: Peer, path: str, caption: str = "", *,
+                         title: str | None = None, performer: str | None = None,
+                         duration: int | None = None, thumb: str | None = None) -> Message:
         if not os.path.isfile(path):
             raise FileNotFoundError(f"No such file: {path!r}")
-        return await self.send_document(peer, path, caption, _AUDIO_MIME)
+        attr = await asyncio.to_thread(audio_attr, path, title, performer, duration)
+        return await self.send_document(
+            peer, path, caption, _AUDIO_MIME,
+            attributes=[attr] if attr else None, thumb=thumb,
+        )
 
     async def send_video(self, peer: Peer, path: str, caption: str = "") -> Message:
         if not os.path.isfile(path):
