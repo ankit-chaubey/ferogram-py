@@ -76,6 +76,12 @@ Where to start
 
       Messages, chats, users and the other objects you receive.
 
+   .. grid-item-card:: Raw API
+      :link: raw
+      :link-type: doc
+
+      Call any Telegram method, including ones the library has no helper for.
+
 .. toctree::
    :maxdepth: 2
    :caption: Guide
@@ -98,3 +104,4 @@ Where to start
    updates
    filters
    errors
+   raw

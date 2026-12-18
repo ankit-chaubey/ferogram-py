@@ -72,7 +72,14 @@ def _tl_name(namespace: str, class_name: str) -> str:
 
 
 class RawProxy:
-    """Exposes every TL namespace as an attribute."""
+    """Call any Telegram method as `app.raw.<namespace>.<Method>(**fields)`.
+
+    `messages.getHistory` becomes `app.raw.messages.GetHistory`. Peer arguments
+    accept usernames, `"me"`, IDs, `User` and `Chat` and are resolved for you.
+    Required numbers, strings and lists you leave out default to `0`, `""` and
+    `[]`, and `random_id` is generated. Optional arguments stay unset. The result
+    is the TL data as a dict.
+    """
 
     def __init__(self, client: Any) -> None:
         self._client = client

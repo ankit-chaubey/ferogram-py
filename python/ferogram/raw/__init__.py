@@ -12,26 +12,31 @@
 # If you use or modify this code, keep this notice at the top of the file
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
+"""Direct access to every method and type of Telegram's TL schema.
 
-# ferogram.raw - direct Telegram API access
-#
-# Usage:
-#   from ferogram import raw
-#
-#   # namespace style
-#   await client.invoke(raw.functions.messages.GetHistory(
-#       peer=raw.types.InputPeerChannel(channel_id=123, access_hash=456),
-#       limit=10,
-#   ))
-#
-#   # client callable style
-#   await client(raw.functions.messages.GetHistory(
-#       peer=raw.types.InputPeerChannel(channel_id=123, access_hash=456),
-#       limit=10,
-#   ))
-#
-#   # dict style (escape hatch)
-#   await client.invoke({"_": "messages.getHistory", "peer": {...}, "limit": 10})
+`LAYER` is the schema layer this build was generated from. Requests are in
+`functions` and objects in `types`, both grouped by TL namespace, so
+`messages.getHistory` is `raw.functions.messages.GetHistory`.
+
+There are three ways to call them::
+
+    from ferogram import raw
+
+    # 1. client proxy: peers are resolved, simple arguments get defaults
+    await app.raw.messages.GetHistory(peer="me", limit=10)
+
+    # 2. typed objects: every required argument must be given
+    await app.invoke(raw.functions.messages.GetHistory(
+        peer=raw.types.InputPeerSelf(),
+        offset_id=0, offset_date=0, add_offset=0,
+        limit=10, max_id=0, min_id=0, hash=0,
+    ))
+
+    # 3. dicts, with the same required fields as the typed form
+    await app.invoke({"_": "users.getUsers", "id": [{"_": "inputUserSelf"}]})
+
+Results are dicts. See `Client.invoke`.
+"""
 
 from . import tl
 _tl = tl

@@ -326,10 +326,16 @@ class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, Enti
     async def invoke(self, func: Any) -> dict:
         """Send a raw TL request and return the result as a dict.
 
-        `func` is a TL request dict such as `{"_": "help.getConfig"}`, or a request
-        object from `ferogram.raw`. Peers are not resolved for you here. To have them
-        resolved, call methods through `client.raw` instead. `await app(func)` does the
-        same thing.
+        `func` is a request object from `ferogram.raw` or a dict such as
+        `{"_": "help.getConfig"}`. Peers are not resolved here, so peer fields must
+        already be `Input*` objects or dicts. To pass usernames and IDs instead, call
+        `app.raw.<namespace>.<Method>(...)`, which resolves peers and fills in simple
+        defaults. `await app(func)` does the same as `await app.invoke(func)`.
+
+        Every field that isn't optional is required, in both the typed and the dict
+        form. Fields Telegram did not set are missing from the result, so read them
+        with `.get()`. Telegram errors raise a plain `RuntimeError`; pass it to
+        `RpcError.from_runtime()` to get the typed error.
         """
         if hasattr(func, "to_bytes"):
             tl_bytes = func.to_bytes()
@@ -344,6 +350,7 @@ class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, Enti
         return result
 
     async def __call__(self, func: Any) -> dict:
+        """Same as `invoke()`: `await app(request)`."""
         return await self.invoke(func)
 
     def __repr__(self) -> str:
