@@ -1,11 +1,11 @@
 import pytest
 pytest.importorskip("cryptography")
-import asyncio, hashlib, os, struct, logging, sys
+import asyncio, hashlib, os, struct
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 import ferogram._ferogram as native
 from ferogram.raw import tl as _tl
-from ferogram.raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
+from ferogram.raw.generated._tl_schema import _SCHEMA
 from ferogram.methods.media.cdn import CHUNK as CDN_CHUNK_SIZE, CdnDownloadImpl, CdnError, verify_parts
 
 KEY = bytes(range(32)); IV0 = bytes(range(100, 116))
