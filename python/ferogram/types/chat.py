@@ -44,6 +44,17 @@ def _peer_id(d: dict) -> int:
 
 @dataclass
 class Chat:
+    """A chat of any kind: a private chat, a group, a supergroup, a channel or a
+    community.
+
+    IDs follow the Bot API convention. Users are positive, basic groups are
+    negative, and channels, supergroups and communities are below -1000000000.
+
+    Fields: `id`; `title` (the full name for private chats); `username`;
+    `type` (a `ChatType`); `is_channel`, `is_megagroup`, `is_gigagroup`,
+    `is_broadcast` and `is_community`; `members_count` (None when unknown);
+    `access_hash`; and `raw`.
+    """
     id: int
     title: str
     username: str | None

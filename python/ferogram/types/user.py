@@ -21,6 +21,13 @@ from ._util import _bool, _int, _str
 
 @dataclass
 class User:
+    """A Telegram user or bot.
+
+    Fields: `id`; `first_name`; `last_name`; `username`; `phone` (None unless
+    Telegram shows it to you); `is_bot`, `is_verified`, `is_restricted`,
+    `is_scam`, `is_fake` and `is_premium`; `access_hash`; `lang_code`; and
+    `raw`.
+    """
     id: int
     first_name: str
     last_name: str
@@ -57,6 +64,7 @@ class User:
 
     @property
     def full_name(self) -> str:
+        """The first and last name joined with a space."""
         return f"{self.first_name} {self.last_name}".strip()
 
     def __repr__(self) -> str:
@@ -65,6 +73,11 @@ class User:
 
 @dataclass
 class UserFull:
+    """The extended profile of a user, as returned by `get_user_full()`.
+
+    Fields: `id`; `about`; `common_chats_count`; `blocked`;
+    `phone_calls_available`; `video_calls_available`; and `raw`.
+    """
     id: int
     about: str
     common_chats_count: int

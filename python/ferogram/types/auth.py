@@ -20,6 +20,12 @@ from .enums import StrEnum
 
 
 class SentCodeType(StrEnum):
+    """How Telegram delivered a login code.
+
+    Values: `APP`, `SMS`, `CALL`, `FLASH_CALL`, `MISSED_CALL`, `EMAIL`,
+    `SETUP_EMAIL_REQUIRED`, `FRAGMENT_SMS`, `FIREBASE_SMS`, `SMS_WORD`,
+    `SMS_PHRASE`, and `UNKNOWN` for types this library doesn't know.
+    """
     APP = "app"
     SMS = "sms"
     CALL = "call"
@@ -50,6 +56,16 @@ def _kind(d: object) -> SentCodeType:
 
 @dataclass
 class SentCode:
+    """The result of asking Telegram to send a login code.
+
+    Returned by `request_login_code()` and `resend_code()`, and passed to
+    `sign_in()`.
+
+    Fields: `phone_number`; `phone_code_hash`; `type` (a `SentCodeType`);
+    `next_type` (how a resend would be delivered, or None); `timeout` (seconds
+    until a resend is allowed, or None); `authorized` (True when Telegram
+    signed you in without a code); and `raw`.
+    """
     phone_number: str
     phone_code_hash: str
     type: SentCodeType
@@ -73,6 +89,12 @@ class SentCode:
 
 @dataclass
 class PasswordInfo:
+    """Details of the two-step verification password, returned by `sign_in()`
+    when the account has one.
+
+    Fields: `hint`; `has_recovery` (True if a recovery email is set); and
+    `raw`.
+    """
     hint: str
     has_recovery: bool
     raw: dict = field(default_factory=dict, repr=False)

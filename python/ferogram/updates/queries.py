@@ -30,6 +30,16 @@ _PEER_TYPES = {
 
 @dataclass
 class CallbackQuery(Update):
+    """A press of an inline keyboard button. Delivered to `on_callback_query()`
+    handlers.
+
+    Call `answer()` so the button stops showing a loading state.
+
+    Fields: `query_id`; `sender_id`; `chat_id`; `message_id` (0 for messages
+    sent through inline mode); `chat_instance`; `data` (the bytes set on the
+    button); `game_short_name`; `inline_message_id` (an `InlineMessageId`, or
+    None); and `raw`.
+    """
     query_id: int
     sender_id: int
     chat_id: int
@@ -57,18 +67,26 @@ class CallbackQuery(Update):
         )
 
     async def answer(self, text: str | None = None, *, alert: bool = False, cache_time: int = 0) -> None:
+        """Answer the query. `text` is shown to the user as a toast, or as an
+        alert dialog when `alert` is True. `cache_time` is how many seconds
+        Telegram may cache the answer.
+        """
         await self._require_client().answer_callback_query(
             self.query_id, text=text, alert=alert, cache_time=cache_time,
         )
 
     async def respond(self, text: str, *, parse_mode: ParseMode | str | None = None,
                       reply_markup: Any = None) -> Message:
+        """Send a new message to the chat that holds the button."""
         return await self._require_client().send_message(
             self.chat_id, text, parse_mode=parse_mode, reply_markup=reply_markup,
         )
 
     async def reply(self, text: str, *, parse_mode: ParseMode | str | None = None,
                     reply_markup: Any = None) -> Message:
+        """Send a new message to the chat as a reply to the message that holds
+        the button.
+        """
         return await self._require_client().send_message(
             self.chat_id, text, reply_to=self.message_id,
             parse_mode=parse_mode, reply_markup=reply_markup,
@@ -76,17 +94,31 @@ class CallbackQuery(Update):
 
     async def edit_message_text(self, new_text: str, *, parse_mode: ParseMode | str | None = None,
                                 reply_markup: Any = None) -> None:
+        """Edit the text of the message that holds the button. For messages sent
+        through inline mode, use `edit_inline_message()` with
+        `inline_message_id` instead.
+        """
         await self._require_client().edit_message(
             self.chat_id, self.message_id, new_text,
             parse_mode=parse_mode, reply_markup=reply_markup,
         )
 
     async def get_sender(self) -> Any:
+        """Fetch the `User` who pressed the button."""
         return await self._fetch_user(self.sender_id)
 
 
 @dataclass
 class InlineQuery(Update):
+    """A user typing `@yourbot query`. Delivered to `on_inline_query()` handlers.
+
+    Answer it with `answer()`.
+
+    Fields: `query_id`; `sender_id`; `query` (the text typed); `offset` (the
+    `next_offset` you returned earlier, empty on the first page); `chat_type`
+    (a `ChatType`, or None); `location` (a `(latitude, longitude)` tuple, or
+    None); and `raw`.
+    """
     query_id: int
     sender_id: int
     query: str
@@ -111,17 +143,33 @@ class InlineQuery(Update):
     async def answer(self, results: list, *, cache_time: int = 300, is_personal: bool = False,
                      next_offset: str | None = None,
                      switch_pm: "tuple[str, str] | None" = None) -> None:
+        """Answer with a list of `InlineArticle`, `InlinePhoto` or
+        `InlineDocument` results. Telegram caches them for `cache_time`
+        seconds, per user when `is_personal` is True. Set `next_offset` to
+        allow more pages, and `switch_pm` to a `(text, start_parameter)` tuple
+        to show a button that opens a private chat with the bot.
+        """
         await self._require_client().answer_inline_query(
             self.query_id, results, cache_time=cache_time,
             is_personal=is_personal, next_offset=next_offset, switch_pm=switch_pm,
         )
 
     async def get_sender(self) -> Any:
+        """Fetch the `User` who sent the query."""
         return await self._fetch_user(self.sender_id)
 
 
 @dataclass
 class InlineSend(Update):
+    """A user picked one of your inline results. Delivered to `on_inline_send()`
+    handlers.
+
+    Telegram only sends these when inline feedback is enabled for the bot in
+    BotFather.
+
+    Fields: `query_id`; `sender_id`; `result_id` (the ID you gave the result);
+    `inline_message_id` (an `InlineMessageId`, or None); and `raw`.
+    """
     query_id: str
     sender_id: int
     result_id: str
@@ -139,4 +187,5 @@ class InlineSend(Update):
         )
 
     async def get_sender(self) -> Any:
+        """Fetch the `User` who picked the result."""
         return await self._fetch_user(self.sender_id)

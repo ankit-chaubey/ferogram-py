@@ -38,7 +38,17 @@ _ACTIONS = {
 
 @dataclass
 class UserStatus(Update):
+    """The online status of a user changed. Delivered to `on_user_status()`
+    handlers.
+
+    Fields: `user_id`; `status` (a `UserStatus.Status`); `until` (a Unix
+    timestamp: when an online status expires, or when the user was last
+    online; None for the other statuses); and `raw`.
+    """
     class Status(StrEnum):
+        """The status of a user: `ONLINE`, `OFFLINE`, `RECENTLY`, `LAST_WEEK`,
+        `LAST_MONTH` or `EMPTY` when the status is hidden or unknown.
+        """
         ONLINE = "online"
         OFFLINE = "offline"
         RECENTLY = "recently"
@@ -66,14 +76,22 @@ class UserStatus(Update):
 
     @property
     def online(self) -> bool:
+        """True if the user is online now."""
         return self.status is self.Status.ONLINE
 
     async def get_sender(self) -> object:
+        """Fetch the `User` whose status changed."""
         return await self._fetch_user(self.user_id)
 
 
 @dataclass
 class ChatActionUpdate(Update):
+    """Someone started or stopped an action such as typing. Delivered to
+    `on_chat_action()` handlers.
+
+    Fields: `chat_id`; `user_id`; `action` (a `ChatAction`, or None for
+    actions this library doesn't map); and `raw`.
+    """
     chat_id: int | None
     user_id: int | None
     action: ChatAction | None
@@ -88,11 +106,18 @@ class ChatActionUpdate(Update):
         return cls(chat_id=chat_id, user_id=who, action=_ACTIONS.get(action.get("_")), raw=d)
 
     async def get_sender(self) -> object:
+        """Fetch the `User` who is performing the action."""
         return await self._fetch_user(self.user_id)
 
 
 @dataclass
 class BotStopped(Update):
+    """A user blocked or unblocked the bot. Delivered to `on_bot_stopped()`
+    handlers.
+
+    Fields: `user_id`; `date`; `stopped` (True when the bot was blocked); and
+    `raw`.
+    """
     user_id: int
     date: int
     stopped: bool
@@ -102,4 +127,5 @@ class BotStopped(Update):
         return cls(user_id=_int(d, "user_id"), date=_int(d, "date"), stopped=_bool(d, "stopped"), raw=d)
 
     async def get_sender(self) -> object:
+        """Fetch the `User` who blocked or unblocked the bot."""
         return await self._fetch_user(self.user_id)

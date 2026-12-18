@@ -20,6 +20,14 @@ from dataclasses import dataclass
 
 @dataclass
 class InlineMessageId:
+    """The identifier of a message sent through a bot in inline mode.
+
+    These messages have no regular chat and message ID, so they are edited
+    with `edit_inline_message()`. You get one from
+    `CallbackQuery.inline_message_id` or `InlineSend.inline_message_id`.
+
+    Fields: `dc_id` and `id_bytes`.
+    """
     dc_id: int
     id_bytes: bytes
 
@@ -37,6 +45,12 @@ class InlineMessageId:
 
 @dataclass
 class InlineArticle:
+    """An article result for `answer_inline_query()`. Picking it sends
+    `message_text`.
+
+    Fields: `id` (your own unique ID for the result); `title`; `message_text`;
+    and the optional `description`, `url`, `thumb_url` and `reply_markup`.
+    """
     id: str
     title: str
     message_text: str
@@ -53,6 +67,13 @@ class InlineArticle:
 
 @dataclass
 class InlinePhoto:
+    """A photo result for `answer_inline_query()`.
+
+    Fields: `id` (your own unique ID for the result); `title`; `message_text`;
+    `photo_url`; `photo_width` and `photo_height`; and the optional
+    `description`, `thumb_url`, `mime_type` (`image/jpeg` by default) and
+    `reply_markup`.
+    """
     id: str
     title: str
     message_text: str
@@ -73,6 +94,12 @@ class InlinePhoto:
 
 @dataclass
 class InlineDocument:
+    """A document result for `answer_inline_query()`.
+
+    Fields: `id` (your own unique ID for the result); `title`; `message_text`;
+    `document_url`; `mime_type`; and the optional `description`, `thumb_url`
+    and `reply_markup`.
+    """
     id: str
     title: str
     message_text: str

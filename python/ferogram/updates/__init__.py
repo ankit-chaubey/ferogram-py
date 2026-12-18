@@ -52,6 +52,9 @@ _UPDATE_FACTORIES: dict[str, type] = {
 
 
 def wrap_update(event_type: str, raw: dict) -> Any:
+    """Wrap a raw update dict in the class registered for `event_type`, or in
+    `RawUpdate` when the type is unknown.
+    """
     factory = _UPDATE_FACTORIES.get(event_type)
     if factory is None:
         return RawUpdate.from_tl(raw)

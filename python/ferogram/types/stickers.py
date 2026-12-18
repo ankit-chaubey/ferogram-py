@@ -21,6 +21,12 @@ from ._util import _bool, _int, _str
 
 @dataclass
 class StickerSetInfo:
+    """Basic details of a sticker set.
+
+    Fields: `id`; `access_hash`; `title`; `short_name` (the name used in
+    sticker set links); `count` (the number of stickers); `animated`;
+    `videos`; `emojis` (True for custom emoji sets); and `raw`.
+    """
     id: int
     access_hash: int
     title: str

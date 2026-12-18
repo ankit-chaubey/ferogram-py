@@ -28,7 +28,19 @@ def _member(d: object) -> ChatMember | None:
 
 @dataclass
 class ParticipantUpdate(Update):
+    """A member of a channel or supergroup joined, left, was promoted, was banned
+    or otherwise changed. Delivered to `on_participant_update()` handlers.
+
+    Fields: `chat_id` (None when unknown); `actor_id` (who made the change);
+    `user_id` (who it affected); `date`; `action` (a
+    `ParticipantUpdate.Action`); `old_member` and `new_member` (a
+    `ChatMember`, or None); `invite_link` (the link used to join, if any);
+    `via_chatlist`; and `raw`.
+    """
     class Action(StrEnum):
+        """What happened to the member: `JOINED`, `LEFT`, `PROMOTED`, `BANNED` or
+        `UPDATED`.
+        """
         JOINED = "joined"
         LEFT = "left"
         PROMOTED = "promoted"
@@ -73,14 +85,21 @@ class ParticipantUpdate(Update):
         )
 
     async def get_user(self) -> object:
+        """Fetch the `User` whose membership changed."""
         return await self._fetch_user(self.user_id)
 
     async def get_actor(self) -> object:
+        """Fetch the `User` who made the change."""
         return await self._fetch_user(self.actor_id)
 
 
 @dataclass
 class JoinRequest(Update):
+    """A user asked to join a chat that needs approval. Delivered to
+    `on_join_request()` handlers.
+
+    Fields: `chat_id`; `user_id`; `date`; and `raw`.
+    """
     chat_id: int | None
     user_id: int
     date: int
@@ -96,11 +115,18 @@ class JoinRequest(Update):
         )
 
     async def get_sender(self) -> object:
+        """Fetch the `User` who asked to join."""
         return await self._fetch_user(self.user_id)
 
 
 @dataclass
 class ChatBoost(Update):
+    """A chat received a boost. Delivered to `on_chat_boost()` handlers.
+
+    Fields: `chat_id`; `user_id` (the booster, or None); `date`; `expires` (a
+    Unix timestamp); `multiplier` (the number of boosts); `is_gift`;
+    `is_giveaway`; and `raw`.
+    """
     chat_id: int
     user_id: int | None
     date: int

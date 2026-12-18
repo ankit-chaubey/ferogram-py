@@ -19,6 +19,12 @@ from dataclasses import dataclass, field
 
 @dataclass(kw_only=True)
 class Photo:
+    """A photo.
+
+    Fields: `id`, `access_hash`, `file_reference` and `dc_id`, which identify
+    the file on Telegram; `date` as a Unix timestamp; `width`, `height` and
+    `size` of the largest available version; and `raw`.
+    """
     id: int
     access_hash: int = 0
     file_reference: bytes = b""
@@ -32,6 +38,15 @@ class Photo:
 
 @dataclass(kw_only=True)
 class Document:
+    """A file of any kind.
+
+    `Video`, `Audio`, `Voice` and `Sticker` are subclasses with extra fields,
+    and `Message.media` holds the most specific one.
+
+    Fields: `id`, `access_hash`, `file_reference` and `dc_id`, which identify
+    the file on Telegram; `date` as a Unix timestamp; `mime_type`; `size` in
+    bytes; `file_name` (None when Telegram has none); and `raw`.
+    """
     id: int
     access_hash: int = 0
     file_reference: bytes = b""
@@ -45,6 +60,11 @@ class Document:
 
 @dataclass(kw_only=True)
 class Video(Document):
+    """A video or a round video message.
+
+    Has every field of `Document`, plus `duration` in seconds, `width`,
+    `height`, `is_round` and `supports_streaming`.
+    """
     duration: float = 0
     width: int = 0
     height: int = 0
@@ -54,6 +74,11 @@ class Video(Document):
 
 @dataclass(kw_only=True)
 class Audio(Document):
+    """A music or audio file.
+
+    Has every field of `Document`, plus `duration` in seconds and `title` and
+    `performer` (None when missing).
+    """
     duration: int = 0
     title: str | None = None
     performer: str | None = None
@@ -61,12 +86,22 @@ class Audio(Document):
 
 @dataclass(kw_only=True)
 class Voice(Document):
+    """A voice message.
+
+    Has every field of `Document`, plus `duration` in seconds and `waveform`
+    (bytes, or None).
+    """
     duration: int = 0
     waveform: bytes | None = None
 
 
 @dataclass(kw_only=True)
 class Sticker(Document):
+    """A sticker.
+
+    Has every field of `Document`, plus `emoji`, the emoji the sticker stands
+    for.
+    """
     emoji: str = ""
 
 
@@ -119,6 +154,9 @@ def _document(d: dict) -> Document:
 
 
 def parse_media(m: object) -> Media | None:
+    """Turn the media of a raw message dict into a `Photo` or a `Document`
+    subclass, or None when there is no supported media.
+    """
     if not isinstance(m, dict):
         return None
     t = m.get("_")

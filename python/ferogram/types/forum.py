@@ -21,6 +21,12 @@ from ._util import _bool, _int, _str
 
 @dataclass
 class ForumTopic:
+    """A topic of a forum supergroup, as returned by `get_forum_topics()`.
+
+    Fields: `id`; `title`; `icon_color`; `icon_emoji_id` (a custom emoji ID,
+    or None); `top_message`; `unread_count`; `closed`, `pinned` and `hidden`;
+    and `raw`.
+    """
     id: int
     title: str
     icon_color: int

@@ -20,6 +20,12 @@ from dataclasses import dataclass, field
 
 @dataclass
 class BroadcastStats:
+    """Statistics of a channel, as returned by `get_broadcast_stats()`.
+
+    Each field is the raw TL dict for one graph or figure: `period`,
+    `followers`, `views_per_post`, `shares_per_post`, `reactions_per_post` and
+    `enabled_notifications`. `raw` holds the whole response.
+    """
     period: dict
     followers: dict
     views_per_post: dict
@@ -43,6 +49,12 @@ class BroadcastStats:
 
 @dataclass
 class MegagroupStats:
+    """Statistics of a supergroup, as returned by `get_megagroup_stats()`.
+
+    Each field is the raw TL dict for one graph or figure: `period`,
+    `members`, `messages`, `viewers` and `posters`. `raw` holds the whole
+    response.
+    """
     period: dict
     members: dict
     messages: dict

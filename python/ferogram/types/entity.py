@@ -22,6 +22,17 @@ from ._util import _int
 
 @dataclass
 class MessageEntity:
+    """A formatted or special part of a message text, such as a mention, a link
+    or a bold span.
+
+    `offset` and `length` are in UTF-16 code units, the way Telegram counts
+    them.
+
+    Fields: `type` (a snake_case name such as `bold`, `url`, `text_url` or
+    `mention_name`); `offset`; `length`; `url` (for text links); `user_id`
+    (for mentions by ID); `language` (for code blocks); `custom_emoji_id`; and
+    `raw`.
+    """
     type: str
     offset: int
     length: int

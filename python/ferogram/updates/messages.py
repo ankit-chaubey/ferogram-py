@@ -32,15 +32,28 @@ class _MessageUpdate(Update):
 
 
 class NewMessage(_MessageUpdate):
-    pass
+    """A new message, as a wrapper around `message`.
+
+    Handlers added with `on_message()` receive the `Message` itself, not this
+    wrapper.
+    """
 
 
 class EditedMessage(_MessageUpdate):
-    pass
+    """An edited message, as a wrapper around `message`.
+
+    Handlers added with `on_edited_message()` receive the `Message` itself,
+    not this wrapper.
+    """
 
 
 @dataclass
 class MessageDeletion(Update):
+    """Messages were deleted. Delivered to `on_message_deleted()` handlers.
+
+    Fields: `message_ids`; `chat_id` (None when Telegram doesn't say which
+    chat, as with private chats and basic groups); and `raw`.
+    """
     message_ids: list[int]
     chat_id: int | None
 
@@ -63,6 +76,13 @@ def _emoji(reaction: object) -> str:
 
 @dataclass
 class MessageReaction(Update):
+    """The reactions on a message changed. Delivered to `on_message_reaction()`
+    handlers.
+
+    Fields: `chat_id`; `message_id`; `actor_id` (who reacted, or None);
+    `old_reactions` and `new_reactions` (lists of emoji strings, with custom
+    emoji written as `custom:<id>`); `date`; and `raw`.
+    """
     chat_id: int
     message_id: int
     actor_id: int | None
@@ -87,12 +107,18 @@ class MessageReaction(Update):
         )
 
     async def get_message(self) -> Message | None:
+        """Fetch the `Message` that was reacted to."""
         client = self._require_client()
         return await client.get_message(self.chat_id, self.message_id)
 
 
 @dataclass
 class PollVote(Update):
+    """A user voted in a poll. Delivered to `on_poll_vote()` handlers.
+
+    Fields: `poll_id`; `user_id` (the voter, or None); `options` (the
+    identifier bytes of the chosen options); and `raw`.
+    """
     poll_id: int
     user_id: int | None
     options: list[bytes]
@@ -108,4 +134,5 @@ class PollVote(Update):
         )
 
     async def get_sender(self) -> object:
+        """Fetch the `User` who voted."""
         return await self._fetch_user(self.user_id)

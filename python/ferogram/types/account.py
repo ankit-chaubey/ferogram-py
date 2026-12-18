@@ -21,6 +21,14 @@ from ._util import _bool, _int, _str
 
 @dataclass
 class Authorization:
+    """A logged-in session of the account, as listed by `get_authorizations()`.
+
+    Fields: `hash` (the session identifier); `device_model`, `platform`,
+    `system_version`, `api_id` and `app_name` (the app that owns the session);
+    `date_created` and `date_active` as Unix timestamps; `ip`, `country` and
+    `region` (where it was last used); `current` (True for the session making
+    the request); and `raw`, the original TL dict.
+    """
     hash: int
     device_model: str
     platform: str
@@ -59,6 +67,11 @@ class Authorization:
 
 @dataclass
 class BotInfo:
+    """The profile texts of a bot, as returned by `get_bot_info()`.
+
+    Fields: `name`; `about` (the short bio); `description` (shown in an empty
+    chat with the bot); `commands` (a list of command dicts); and `raw`.
+    """
     name: str
     about: str
     description: str
@@ -78,6 +91,11 @@ class BotInfo:
 
 @dataclass
 class NotifySettings:
+    """Notification settings for a peer, as returned by `get_notify_settings()`.
+
+    Fields: `mute_until` (a Unix timestamp, 0 when not muted); `silent`;
+    `show_previews` (None when the peer uses the account default); and `raw`.
+    """
     mute_until: int
     silent: bool
     show_previews: bool | None

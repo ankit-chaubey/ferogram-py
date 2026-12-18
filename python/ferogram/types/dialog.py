@@ -23,6 +23,13 @@ from .enums import ChatType
 
 @dataclass
 class Dialog:
+    """An entry in the chat list, as returned by `get_dialogs()`.
+
+    Fields: `chat` (a `Chat`; only the ID is filled in when the chat isn't
+    cached); `top_message_id`; `unread_count`, `unread_mentions_count` and
+    `unread_reactions_count`; `pinned`; `folder_id` (None when the dialog
+    isn't in a folder); and `raw`.
+    """
     chat: Chat
     top_message_id: int
     unread_count: int
@@ -53,10 +60,12 @@ class Dialog:
 
     @property
     def title(self) -> str:
+        """The title of the chat."""
         return self.chat.title
 
     @property
     def is_community(self) -> bool:
+        """True if the dialog is a community."""
         return self.chat.type is ChatType.COMMUNITY or self.raw.get("_") == "dialogCommunity"
 
     def __repr__(self) -> str:

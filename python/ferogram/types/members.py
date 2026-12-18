@@ -23,7 +23,15 @@ from .user import User
 
 @dataclass
 class ChatMember:
+    """A member of a chat, with their role.
+
+    Fields: `user_id`; `user` (a `User` when the response carried the details,
+    otherwise None); `rank` (the custom admin title); `is_admin`, `is_creator`
+    and `is_banned`; `banned_until` (a Unix timestamp, or None);
+    `joined_date`; and `raw`. The `status` property sums up the role.
+    """
     class Status(StrEnum):
+        """The role of a member: `CREATOR`, `ADMIN`, `BANNED` or `MEMBER`."""
         CREATOR = "creator"
         ADMIN = "admin"
         BANNED = "banned"
@@ -58,6 +66,7 @@ class ChatMember:
 
     @property
     def status(self) -> "ChatMember.Status":
+        """The role of the member as a `ChatMember.Status`."""
         if self.is_creator:
             return self.Status.CREATOR
         if self.is_admin:
@@ -70,6 +79,11 @@ class ChatMember:
 
 @dataclass
 class InviteLinkMember:
+    """A user who joined, or asked to join, through an invite link.
+
+    Fields: `user_id`; `date`; `approved`; `requested`; `via_chatlist`; and
+    `raw`.
+    """
     user_id: int
     date: int
     approved: bool
@@ -91,6 +105,10 @@ class InviteLinkMember:
 
 @dataclass
 class ReadParticipant:
+    """A user who read a message, and when.
+
+    Fields: `user_id`; `date` as a Unix timestamp; and `raw`.
+    """
     user_id: int
     date: int
     raw: dict = field(default_factory=dict, repr=False)
@@ -102,6 +120,11 @@ class ReadParticipant:
 
 @dataclass
 class AdminLogEvent:
+    """An entry of a channel's admin log.
+
+    Fields: `id`; `date`; `user_id` (the admin who acted); `action` (the raw
+    TL dict describing what they did); and `raw`.
+    """
     id: int
     date: int
     user_id: int

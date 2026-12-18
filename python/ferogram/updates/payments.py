@@ -22,6 +22,11 @@ from .base import Update
 
 @dataclass
 class ShippingAddress:
+    """A shipping address, as in `ShippingQuery.shipping_address`.
+
+    Fields: `street_line1`, `street_line2`, `city`, `state`, `country_iso2`
+    and `post_code`.
+    """
     street_line1: str
     street_line2: str
     city: str
@@ -39,6 +44,12 @@ class ShippingAddress:
 
 @dataclass
 class ShippingQuery(Update):
+    """A user entered a shipping address for an invoice with flexible prices.
+    Delivered to `on_shipping_query()` handlers.
+
+    Fields: `query_id`; `user_id`; `payload` (the bytes you set on the
+    invoice); `shipping_address` (a `ShippingAddress`); and `raw`.
+    """
     query_id: int
     user_id: int
     payload: bytes
@@ -55,11 +66,19 @@ class ShippingQuery(Update):
         )
 
     async def get_sender(self) -> object:
+        """Fetch the `User` who sent the query."""
         return await self._fetch_user(self.user_id)
 
 
 @dataclass
 class PreCheckoutQuery(Update):
+    """A user is about to pay an invoice and Telegram is waiting for the bot to
+    confirm. Delivered to `on_pre_checkout_query()` handlers.
+
+    Fields: `query_id`; `user_id`; `currency`; `total_amount` (in the smallest
+    unit of the currency); `payload` (the bytes you set on the invoice); and
+    `raw`.
+    """
     query_id: int
     user_id: int
     currency: str
@@ -78,4 +97,5 @@ class PreCheckoutQuery(Update):
         )
 
     async def get_sender(self) -> object:
+        """Fetch the `User` who sent the query."""
         return await self._fetch_user(self.user_id)

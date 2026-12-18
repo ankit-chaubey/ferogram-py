@@ -19,6 +19,12 @@ from dataclasses import dataclass, field
 
 @dataclass
 class PollAnswer:
+    """The result of one poll option.
+
+    Fields: `option` (the identifier bytes of the option, as in
+    `PollVote.options`); `voters`; `chosen` (True if this account voted for
+    it); and `correct` (True for the right answer in a quiz).
+    """
     option: bytes
     voters: int
     chosen: bool
@@ -27,6 +33,11 @@ class PollAnswer:
 
 @dataclass
 class PollResults:
+    """The current results of a poll, as returned by `get_poll_results()`.
+
+    Fields: `poll_id`; `total_voters`; `answers` (a list of `PollAnswer`); and
+    `raw`.
+    """
     poll_id: int
     total_voters: int
     answers: list[PollAnswer]

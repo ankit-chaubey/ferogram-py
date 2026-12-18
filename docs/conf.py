@@ -47,6 +47,40 @@ napoleon_use_rtype = False
 default_role = "py:obj"
 
 exclude_patterns = ["_build"]
+
+
+def _strip_internal_params(app, what, name, obj, options, signature, return_annotation):
+    """Hide the raw and _client fields of dataclasses, which users never pass."""
+    import dataclasses
+    import inspect
+
+    from sphinx.util.inspect import stringify_signature
+
+    if what != "class" or not dataclasses.is_dataclass(obj):
+        return None
+    try:
+        sig = inspect.signature(obj)
+    except (TypeError, ValueError):
+        return None
+    params = [p for p in sig.parameters.values() if p.name not in ("raw", "_client")]
+    cleaned = sig.replace(parameters=params)
+    return stringify_signature(cleaned, show_annotation=False), None
+
+
+def _drop_internal_fields(app, doctree, docname):
+    """Remove raw and _client from the parameter lists of dataclasses."""
+    from docutils import nodes
+
+    for item in list(doctree.findall(nodes.list_item)):
+        if item.astext().startswith(("raw (", "_client (")):
+            item.parent.remove(item)
+
+
+def setup(app):
+    app.connect("autodoc-process-signature", _strip_internal_params)
+    app.connect("doctree-resolved", _drop_internal_fields)
+
+
 html_theme = "furo"
 html_title = "ferogram"
 html_static_path = ["_static"]

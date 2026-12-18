@@ -21,11 +21,21 @@ GROUP_LIMIT = 1_000_000_000
 
 
 def channel_chat_id(channel_id: int | None) -> int | None:
+    """Convert a channel ID to the negative chat ID used by this library, or None
+    when there is no channel.
+    """
     return -(GROUP_LIMIT + channel_id) if channel_id else None
 
 
 @dataclass(kw_only=True)
 class Update:
+    """Base class of the updates passed to handlers.
+
+    Every update has `raw`, the original TL dict. Updates delivered to a
+    handler are bound to the client, so helpers such as `get_sender()` and
+    `answer()` work directly. An update built by hand has no client and raises
+    `RuntimeError` when you call them.
+    """
     raw: dict = field(default_factory=dict, repr=False)
     _client: Any = field(default=None, repr=False, compare=False)
 
@@ -44,6 +54,11 @@ class Update:
 
 @dataclass
 class RawUpdate(Update):
+    """An update that has no class of its own, delivered to `on_raw_update()`
+    handlers.
+
+    Fields: `type` (the TL constructor name of the update) and `raw`.
+    """
     type: str
 
     @classmethod
