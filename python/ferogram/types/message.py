@@ -164,9 +164,10 @@ class Message:
         await client.send_reaction(self.chat_id, self.id, emoji)
 
     async def download(self, path: str, *, on_progress: Any = None, handle: Any = None,
-                       quality: str = "original") -> str:
+                       quality: str = "original", cdn: bool = False) -> str:
         return await self._require_client().download_media(
             self.chat_id, self.id, path, on_progress=on_progress, handle=handle, quality=quality,
+            cdn=cdn,
         )
 
     async def delete(self, revoke: bool = True) -> None:

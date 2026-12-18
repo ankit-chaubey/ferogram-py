@@ -32,7 +32,7 @@ class DownloadMethods:
     async def download_media(self, peer: Peer, msg_id: int, path: str, *,
                              on_progress: "Callable[[int, int], None] | None" = None,
                              handle: "TransferHandle | None" = None,
-                             quality: str = "original") -> str:
+                             quality: str = "original", cdn: bool = False) -> str:
         """Download media from a message to a local file and return the path.
 
         Uses parallel worker connections opened on the DC the media lives on,
@@ -44,19 +44,28 @@ class DownloadMethods:
         `"original"` (default), `"highest"` or `"lowest"`. Media with no
         alternates always uses `"original"`. Use `available_qualities()` to see
         what is on offer.
+
+        `cdn=True` opts in to Telegram's CDN: the file is requested with
+        `cdn_supported`, and if Telegram redirects to a CDN DC the parts are
+        fetched there, decrypted and checked against their SHA-256 hashes.
+        If Telegram does not redirect, the file comes from the main DC as
+        usual. CDN downloads are sequential, one connection, so they are
+        slower than the default parallel path on files that are not
+        redirected. Default is `False`.
         """
         return await run_with_progress(
-            lambda h: self._download_message_media(peer, msg_id, path, h, quality),
+            lambda h: self._download_message_media(peer, msg_id, path, h, quality, cdn),
             on_progress, handle,
         )
 
     async def _download_message_media(self, peer: Peer, msg_id: int, path: str,
-                                      handle: "TransferHandle | None", quality: str) -> str:
+                                      handle: "TransferHandle | None", quality: str,
+                                      cdn: bool = False) -> str:
         msg = await self.get_message(peer, msg_id)
         if not msg:
             raise ValueError(f"Message {msg_id} not found")
         media = msg.raw.get("media", {})
-        return await self._download_media_object(media, path, handle=handle, quality=quality)
+        return await self._download_media_object(media, path, handle=handle, quality=quality, cdn=cdn)
 
 
     async def _download_sequential(self, out_path: str, location: dict, dc_id: int,

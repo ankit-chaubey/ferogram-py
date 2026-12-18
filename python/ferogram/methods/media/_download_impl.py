@@ -36,7 +36,7 @@ from .locate import media_location
 class DownloadImpl:
     async def _download_media_object(self, media: dict, path: str, *,
                                       handle: "TransferHandle | None" = None,
-                                      quality: str = "original") -> str:
+                                      quality: str = "original", cdn: bool = False) -> str:
         if not isinstance(media, dict):
             raise ValueError("No media in message")
         if quality not in ("original", "highest", "lowest"):
@@ -60,7 +60,9 @@ class DownloadImpl:
 
         out_path = path + ".part"
         try:
-            if total_parts is not None and total_parts > 1 and n_workers > 1:
+            if cdn:
+                await self._download_file_cdn(out_path, location, media_dc_id, file_size, handle)
+            elif total_parts is not None and total_parts > 1 and n_workers > 1:
                 n_workers = min(n_workers, total_parts)
 
                 # Open independent worker connections directly on the DC the

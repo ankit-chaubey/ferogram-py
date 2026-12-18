@@ -334,7 +334,7 @@ await message.pin(notify=False)
 await message.forward_to(peer)
 await message.reply_photo(path, caption="", parse_mode=None)
 await message.reply_document(path, caption="", mime_type=None, parse_mode=None)
-await message.download(path, on_progress=None, handle=None, quality="original")
+await message.download(path, on_progress=None, handle=None, quality="original", cdn=False)
 await message.get_reply_message()
 await message.get_sender()
 await message.get_chat()
@@ -420,7 +420,7 @@ await client.send_voice(peer, path, caption="")
 await client.send_sticker(peer, path)
 await client.upload_file(path, on_progress=None, handle=None)
 await client.upload_media(peer, path)
-await client.download_media(peer, msg_id, path, on_progress=None, handle=None, quality="original")
+await client.download_media(peer, msg_id, path, on_progress=None, handle=None, quality="original", cdn=False)
 await client.edit_chat_photo(peer, path)
 await client.delete_profile_photos()
 await client.get_profile_photos(peer, limit=100)
@@ -435,6 +435,7 @@ Notes:
 - `upload_media` returns the sent message id when it can extract one
 - `upload_file` and `download_media` take `on_progress(bytes_done, total_bytes)`, called once per second and once at the end, and `handle=TransferHandle()` to pause, resume or cancel
 - `download_media` takes `quality="original"`, `"highest"` or `"lowest"` for media with alternates
+- `download_media(..., cdn=True)` opts in to Telegram CDN downloads: redirect, CDN handshake, AES-CTR decrypt and SHA-256 part verification, with fallback to the main DC (sequential, one connection)
 
 ## Polls
 

@@ -14,6 +14,7 @@
 
 """Sending media, uploads and downloads."""
 
+from .cdn import CdnDownloadImpl
 from ._download_impl import DownloadImpl
 from .download import DownloadMethods
 from .send import SendMediaMethods
@@ -21,5 +22,5 @@ from .tuning import TransferTuning
 from .upload import UploadMethods
 
 
-class MediaMethods(SendMediaMethods, UploadMethods, DownloadMethods, DownloadImpl, TransferTuning):
+class MediaMethods(SendMediaMethods, UploadMethods, DownloadMethods, DownloadImpl, CdnDownloadImpl, TransferTuning):
     """Sending media, uploads and downloads."""

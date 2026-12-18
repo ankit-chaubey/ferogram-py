@@ -1,11 +1,13 @@
 ## Unreleased
 
 ### Changed
-- Layer 237 (from 236) and the ferogram crates at commit fac3510 (0.6.9 development). The Rust side and `schema/api.tl` are on the same layer.
+- Layer 237 (from 236) and the published ferogram crates 0.6.9 from crates.io (was a git rev, commit fac3510). The Rust side and `schema/api.tl` are on the same layer.
 - `feed.feedMessages` and `feed.feedMessagesNotModified` carry the new `settings` field (`FeedSettings`), so their constructor IDs changed. `feed.getFeed` changed too. Check any raw call or handler that builds or reads them.
 - `authorization` has the new `sim_bind_primary` flag.
 
 ### Added
+- CDN downloads, opt-in: `download_media(peer, msg_id, path, cdn=True)` and `message.download(path, cdn=True)`. The file is requested with `cdn_supported`. If Telegram redirects to a CDN DC, the parts come from `upload.getCdnFile`, are decrypted (AES-256-CTR) and are checked against their SHA-256 part hashes before they are written. `cdnFileReuploadNeeded` and missing hashes are answered on the main DC, and an expired CDN token sends the download back to the main DC at the current offset. If Telegram does not redirect, the download simply continues from the main DC. It mirrors `Client::download_file_cdn` in the Rust core. The default download path is unchanged and still never sets `cdn_supported`.
+- Native `CdnConnection` (CDN DH handshake signed with the `help.getCdnConfig` keys, `rpc_call`) and `cdn_decrypt(data, key, iv, offset)` in `_ferogram`.
 - SIM binding: `account.requestSimBind`, `confirmSimBind`, `requestSimBindOutbound`, `confirmSimBindOutbound`, `getSimBindState`, `reportSimState`, `reportSimBindDiagnostics`, the `account.simBindState` and `account.simBindChallenge` types, the `inputSimInfo` and `inputSimBindDiagnostic*` types, and the `updateSimBindState` update.
 - Feed: `feed.getSettings`, `setSelectedTab`, `setExpandedView`, `setForYouSettings`, `translatePosts`, `getHiddenChannels`, `setChannelHidden`, the `feedSettings` and `feedSourcesSettings` types, `inputFeedPost`, `inputFeedPostText`, `feed.hiddenChannel(s)`, and the `updateForYouSettings` update.
 

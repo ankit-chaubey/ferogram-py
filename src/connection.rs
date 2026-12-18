@@ -35,7 +35,7 @@ use crate::session::resolve_session;
 /// [`Socks5Config`]. This is SOCKS5 routing only - separate from
 /// `proxy_secret`, which just configures MTProxy wire obfuscation and
 /// doesn't route through a relay at all.
-fn parse_socks5(proxy: &str) -> PyResult<Socks5Config> {
+pub(crate) fn parse_socks5(proxy: &str) -> PyResult<Socks5Config> {
     let proxy = proxy.strip_prefix("socks5://").unwrap_or(proxy);
     match proxy.split_once('@') {
         Some((creds, addr)) => {
