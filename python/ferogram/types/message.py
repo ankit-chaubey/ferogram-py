@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._util import _peer_to_id
 from .chat import Chat
@@ -24,6 +24,9 @@ from .enums import ParseMode
 from .media import Audio, Document, Media, Photo, Sticker, Video, Voice, parse_media
 from .peer import Peer
 from .user import User
+
+if TYPE_CHECKING:
+    from .inline import CallbackAnswer
 
 _GROUP_LIMIT = 1_000_000_000
 
@@ -303,6 +306,78 @@ class Message:
         client = self._require_client()
         options["reply_to"] = self.id
         return await client.send_file(self.chat_id, file, caption, **options)
+
+    async def copy(self, peer: Peer, **options: Any) -> "Message":
+        """Send a copy of this message to `peer` without the "Forwarded from" header
+        and return the new `Message`.
+
+        The keyword arguments are those of `forward_messages()`, such as `silent`,
+        `schedule_date` and `drop_media_captions`. To send the same media with a new
+        caption use `send_file(peer, message, caption)`.
+        """
+        client = self._require_client()
+        sent = await client.forward_messages(peer, self.chat_id, [self.id], drop_author=True, **options)
+        return sent[0]
+
+    async def click(self, button: "int | tuple[int, int] | str | None" = None, *,
+                    data: "bytes | str | None" = None) -> "CallbackAnswer | Message | str":
+        """Press a button of this message.
+
+        Pick the button by position (`click(0)`, counted across all rows), by
+        `(row, column)`, by its text (`click("Next")`) or by its callback `data`.
+        With none of them the first button is pressed. What you get back depends on
+        the button:
+
+        * a callback or game button returns the bot's `CallbackAnswer`,
+        * a URL or web app button returns its URL and a copy button its text, as a `str`,
+        * a button of a reply keyboard sends its text and returns the sent `Message`.
+
+        A callback button that asks for your 2FA password raises `ValueError`.
+        """
+        client = self._require_client()
+        target = self._find_button(button, data)
+        kind = target.get("type") or {}
+        name = kind.get("_", "buttonTypeDefault")
+        if name == "inlineButtonTypeCallback":
+            if kind.get("requires_password"):
+                raise ValueError("this button asks for your 2FA password, which click() does not support")
+            return await client.request_callback_answer(self.chat_id, self.id, kind.get("data", b""))
+        if name == "inlineButtonTypeGame":
+            return await client.request_callback_answer(self.chat_id, self.id, game=True)
+        if name in ("inlineButtonTypeUrl", "inlineButtonTypeWebView", "buttonTypeSimpleWebView"):
+            return kind["url"]
+        if name == "inlineButtonTypeCopy":
+            return kind["copy_text"]
+        if name == "buttonTypeDefault":
+            return await client.send_message(self.chat_id, target["text"])
+        raise ValueError(f"click() cannot press a {name!r} button")
+
+    def _find_button(self, button: Any, data: Any) -> dict:
+        markup = self.raw.get("reply_markup") or {}
+        rows = [[b for b in row.get("buttons") or []] for row in markup.get("rows") or []]
+        flat = [b for row in rows for b in row]
+        if not flat:
+            raise ValueError("this message has no buttons")
+        if data is not None:
+            wanted = data.encode() if isinstance(data, str) else bytes(data)
+            for b in flat:
+                if (b.get("type") or {}).get("data") == wanted:
+                    return b
+            raise ValueError("no button has that callback data")
+        if button is None:
+            button = 0
+        try:
+            if isinstance(button, str):
+                for b in flat:
+                    if b.get("text") == button:
+                        return b
+                raise ValueError(f"no button with the text {button!r}")
+            if isinstance(button, tuple):
+                row, col = button
+                return rows[row][col]
+            return flat[button]
+        except IndexError:
+            raise ValueError(f"no button at {button!r}") from None
 
     def __repr__(self) -> str:
         return f"Message(id={self.id}, text={self.text[:40]!r})"

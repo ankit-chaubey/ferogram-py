@@ -49,6 +49,7 @@ from .types import Audio, ChatType, ParseMode, Document, MessageEntity, Peer, Ph
 from .types import (
     ChatAction, PrivacyKey, PrivacyRule,
     InlineMessageId, InlineArticle, InlinePhoto, InlineDocument,
+    CallbackAnswer, InlineResult, InlineResults,
 )
 
 from .keyboards import InlineButton, InlineKeyboard, ReplyButton, ReplyKeyboard
@@ -82,6 +83,7 @@ __all__ = [
     "ChatType", "Peer", "MessageEntity", "ParseMode",
     "Photo", "Document", "Video", "Audio", "Voice", "Sticker",
     "InlineMessageId", "InlineArticle", "InlinePhoto", "InlineDocument",
+    "CallbackAnswer", "InlineResult", "InlineResults",
     # Keyboards
     "InlineButton", "InlineKeyboard", "ReplyButton", "ReplyKeyboard",
     "RemoveKeyboard", "ForceReply",

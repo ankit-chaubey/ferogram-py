@@ -19,7 +19,10 @@ from .dialog import Dialog
 from .entity import MessageEntity
 from .enums import ChatAction, ChatType, ParseMode, PrivacyKey, PrivacyRule
 from .forum import ForumTopic
-from .inline import InlineArticle, InlineDocument, InlineMessageId, InlinePhoto
+from .inline import (
+    CallbackAnswer, InlineArticle, InlineDocument, InlineMessageId, InlinePhoto,
+    InlineResult, InlineResults,
+)
 from .media import Audio, Document, Media, Photo, Sticker, Video, Voice
 from .members import AdminLogEvent, ChatMember, InviteLinkMember, ReadParticipant
 from .message import Message
@@ -31,9 +34,9 @@ from .user import User, UserFull
 
 __all__ = [
     "AdminLogEvent", "Audio", "Authorization", "BotInfo", "BroadcastStats",
-    "Chat", "ChatAction", "ChatMember", "ChatType", "Dialog", "Document",
+    "CallbackAnswer", "Chat", "ChatAction", "ChatMember", "ChatType", "Dialog", "Document",
     "ForumTopic", "InlineArticle", "InlineDocument", "InlineMessageId",
-    "InlinePhoto", "InviteLinkMember", "Media", "MegagroupStats", "Message",
+    "InlinePhoto", "InlineResult", "InlineResults", "InviteLinkMember", "Media", "MegagroupStats", "Message",
     "MessageEntity", "NotifySettings", "ParseMode", "PasswordInfo", "Peer", "Photo", "PollAnswer", "PollResults", "PrivacyKey",
     "PrivacyRule", "ReadParticipant", "SentCode", "SentCodeType", "Sticker", "StickerSetInfo", "User",
     "UserFull", "Video", "Voice",

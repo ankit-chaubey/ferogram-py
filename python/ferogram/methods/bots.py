@@ -18,14 +18,18 @@
 from __future__ import annotations
 
 from .._inline import _inline_message_id_to_tl, _inline_tuple_to_tl
+from typing import Any
+
 from .._internal import _markup_to_dict
 from .._wire import _rand_i64
 from ..types import (
     BotInfo,
+    CallbackAnswer,
     InlineArticle,
     InlineDocument,
     InlineMessageId,
     InlinePhoto,
+    InlineResults,
     Message,
     Peer,
 )
@@ -34,6 +38,80 @@ from ..types.inline import _inline_result_to_tuple
 
 class BotMethods:
     """Bot API style helpers: commands, inline queries, callbacks, mini apps, invoices."""
+
+    async def request_callback_answer(self, peer: Peer, message_id: int, data: bytes | str | None = None, *,
+                                      game: bool = False) -> CallbackAnswer:
+        """Press a callback button of a message and return the bot's `CallbackAnswer`.
+
+        `data` is the button's callback data, as `bytes` or text. Pass `game=True`
+        to press a game button instead. If the bot does not answer in time Telegram
+        raises `BOT_RESPONSE_TIMEOUT`. `Message.click()` finds the button for you.
+        """
+        req: dict = {"_": "messages.getBotCallbackAnswer", "peer": await self._resolve_peer(peer), "msg_id": message_id}
+        if game:
+            req["game"] = True
+        if data is not None:
+            req["data"] = data.encode() if isinstance(data, str) else bytes(data)
+        return CallbackAnswer.from_tl(await self._rpc(req))
+
+    async def get_inline_bot_results(self, bot: Peer, query: str = "", peer: Peer | None = None, *,
+                                     offset: str = "",
+                                     location: tuple[float, float] | None = None) -> InlineResults:
+        """Ask a bot for inline results, the same as typing `@bot query` in a chat::
+
+            results = await app.get_inline_bot_results("@gif", "cats", chat)
+            await results.send(0)
+
+        `peer` is the chat the result is meant for, which some bots use to decide
+        what to offer. `offset` is the `next_offset` of the previous page, and
+        `location` is a `(latitude, longitude)` pair for bots that ask for one.
+        Pick a result with `InlineResults.send()` or `send_inline_bot_result()`.
+        """
+        bot_peer = await self._resolve_peer(bot)
+        if bot_peer.get("_") != "inputPeerUser":
+            raise ValueError("bot must be a user")
+        req: dict = {
+            "_": "messages.getInlineBotResults",
+            "bot": {"_": "inputUser", "user_id": bot_peer["user_id"], "access_hash": bot_peer.get("access_hash", 0)},
+            "peer": await self._resolve_peer(peer) if peer is not None else {"_": "inputPeerEmpty"},
+            "query": query,
+            "offset": offset,
+        }
+        if location is not None:
+            req["geo_point"] = {"_": "inputGeoPoint", "lat": float(location[0]), "long": float(location[1])}
+        result = await self._rpc(req)
+        self._populate_cache(result)
+        found = InlineResults.from_tl(result)
+        found._client = self
+        found._peer = peer
+        return found
+
+    async def send_inline_bot_result(self, peer: Peer, query_id: int, result_id: str, *,
+                                     reply_to: int | Message | None = None, silent: bool = False,
+                                     schedule_date: int | None = None, send_as: Any = None,
+                                     background: bool = False, clear_draft: bool = False,
+                                     hide_via: bool = False) -> Message:
+        """Send a result of `get_inline_bot_results()` to `peer` and return the `Message`.
+
+        `query_id` is `InlineResults.query_id` and `result_id` the ID of one
+        `InlineResult`. `hide_via=True` leaves out the "via @bot" label. The other
+        options work as in `send_message()`.
+        """
+        input_peer = await self._resolve_peer(peer)
+        req: dict = {
+            "_": "messages.sendInlineBotResult",
+            "peer": input_peer,
+            "random_id": _rand_i64(),
+            "query_id": query_id,
+            "id": result_id,
+        }
+        if hide_via:
+            req["hide_via"] = True
+        await self._apply_send_options(
+            req, reply_to=reply_to, silent=silent, schedule_date=schedule_date,
+            send_as=send_as, background=background, clear_draft=clear_draft,
+        )
+        return self._extract_sent_message(await self._rpc(req), peer_id=input_peer)
 
     async def set_bot_commands(self, commands: list[tuple[str, str]], lang_code: str = "") -> None:
         """Set the bot's command list for the default scope.

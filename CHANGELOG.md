@@ -1,6 +1,9 @@
 ## 0.5.8 (19-12-2026)
 
 ### Added
+- `Message.click()` presses a button by position, text or data, and `Message.copy()` sends a message again without the "Forwarded from" header.
+- `request_callback_answer()` presses a callback button and returns the bot's `CallbackAnswer`.
+- `get_inline_bot_results()` queries a bot in inline mode and returns `InlineResults`, and `send_inline_bot_result()` sends one of the results. `InlineResults.send()` does both steps from the result list.
 - `send_file()` sends a path, a URL, `bytes`, a binary file object, or a `Message`, `Photo` or `Document` you already have. Pass a list to send an album. The type is picked from the content, and `force_document`, `voice_note`, `video_note`, `animation`, `spoiler`, `ttl`, `thumb`, `duration`, `width` and `height` change how it goes out.
 - `send_location()` sends a location, a venue or a live location, and `send_contact()` sends a contact.
 - `Message.reply_file()`.
