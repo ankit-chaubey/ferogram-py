@@ -19,7 +19,7 @@ from __future__ import annotations
 import warnings
 from typing import Any
 
-from ..._internal import _markup_to_dict
+from ..._internal import _markup_to_dict, _reply_to_dict
 from ..._wire import _rand_i64
 from ...raw import tl as _tl
 from ...raw.generated._tl_schema import _SCHEMA
@@ -30,7 +30,7 @@ class MessageSendMethods:
     """Sending, editing, deleting and forwarding messages."""
     async def send_message(self, peer: Peer, text: str, *,
                            parse_mode: ParseMode | str | None = None,
-                           reply_to: int | None = None,
+                           reply_to: int | Message | None = None,
                            reply_markup=None,
                            no_webpage: bool = True,
                            silent: bool = False,
@@ -47,7 +47,7 @@ class MessageSendMethods:
         none, the client's default is used, and with no default the text is sent as
         is.
 
-        `reply_to` is the ID of the message to quote. `reply_markup` attaches a
+        `reply_to` is the ID of the message to quote, or the `Message` itself. `reply_markup` attaches a
         keyboard such as `InlineKeyboard`. `no_webpage` (default True) turns off
         the link preview, and `invert_media` shows the preview above the text.
         `silent` sends without a notification. `schedule_date` is a Unix timestamp
@@ -67,6 +67,23 @@ class MessageSendMethods:
         }
         if no_webpage:
             req["no_webpage"] = True
+        if invert_media:
+            req["invert_media"] = True
+        if effect is not None:
+            req["effect"] = effect
+        await self._apply_send_options(
+            req, reply_to=reply_to, reply_markup=reply_markup, silent=silent,
+            schedule_date=schedule_date, send_as=send_as, noforwards=noforwards,
+            background=background, clear_draft=clear_draft,
+        )
+        resp = await self._rpc(req)
+        return self._extract_sent_message(resp, text=plain, peer_id=input_peer)
+
+    async def _apply_send_options(self, req: dict, *, reply_to=None, reply_markup=None,
+                                  silent: bool = False, schedule_date: int | None = None,
+                                  send_as: Any = None, noforwards: bool = False,
+                                  background: bool = False, clear_draft: bool = False) -> None:
+        """Add the options every send request shares to `req`."""
         if silent:
             req["silent"] = True
         if noforwards:
@@ -75,20 +92,14 @@ class MessageSendMethods:
             req["background"] = True
         if clear_draft:
             req["clear_draft"] = True
-        if invert_media:
-            req["invert_media"] = True
         if schedule_date is not None:
             req["schedule_date"] = schedule_date
-        if effect is not None:
-            req["effect"] = effect
         if send_as is not None:
             req["send_as"] = await self._resolve_peer(send_as)
         if reply_to is not None:
-            req["reply_to"] = {"_": "inputReplyToMessage", "reply_to_msg_id": reply_to}
+            req["reply_to"] = _reply_to_dict(reply_to)
         if reply_markup is not None:
             req["reply_markup"] = _markup_to_dict(reply_markup)
-        resp = await self._rpc(req)
-        return self._extract_sent_message(resp, text=plain, peer_id=input_peer)
 
     async def send_to_self(self, text: str) -> None:
         """Send a text message to your Saved Messages."""

@@ -55,6 +55,19 @@ class EntityMixin:
         msg._client = self
         return msg
 
+    def _extract_sent_messages(self, resp: dict) -> list[Message]:
+        """Build bound Messages from the answer to an album or other multi-message send."""
+        if not isinstance(resp, dict) or resp.get("_") not in ("updates", "updatesCombined"):
+            return []
+        self._populate_cache(resp)
+        out = []
+        for u in resp.get("updates") or []:
+            if u.get("_") in ("updateNewMessage", "updateNewChannelMessage", "updateNewScheduledMessage"):
+                msg = Message.from_tl(u.get("message") or {})
+                msg._client = self
+                out.append(msg)
+        return sorted(out, key=lambda m: m.id)
+
     def _chat_from_updates(self, result: Any) -> Chat | None:
         updates = result.get("updates") if isinstance(result, dict) else None
         data = updates if isinstance(updates, dict) else result

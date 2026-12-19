@@ -292,5 +292,16 @@ class Message:
             self.chat_id, path, caption, mime_type, parse_mode=parse_mode, reply_to=self.id,
         )
 
+    async def reply_file(self, file: Any, caption: str = "", **options: Any) -> Any:
+        """Send a file, an album or any other media that quotes this message.
+
+        Takes the same arguments as `send_file()`, so `file` can be a path, a URL,
+        bytes or a list for an album. Returns the sent `Message`, or a list of them
+        for an album.
+        """
+        client = self._require_client()
+        options["reply_to"] = self.id
+        return await client.send_file(self.chat_id, file, caption, **options)
+
     def __repr__(self) -> str:
         return f"Message(id={self.id}, text={self.text[:40]!r})"

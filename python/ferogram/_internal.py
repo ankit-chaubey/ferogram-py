@@ -147,6 +147,13 @@ _ALL_EVENTS = (
 )
 
 
+def _reply_to_dict(reply_to: Any) -> dict:
+    """The `InputReplyTo` for a message ID, a `Message` or a ready TL dict."""
+    if isinstance(reply_to, dict):
+        return reply_to
+    return {"_": "inputReplyToMessage", "reply_to_msg_id": getattr(reply_to, "id", reply_to)}
+
+
 def _markup_to_dict(markup: Any) -> dict:
     if isinstance(markup, dict):
         return markup
