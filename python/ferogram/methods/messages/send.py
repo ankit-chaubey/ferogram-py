@@ -101,19 +101,22 @@ class MessageSendMethods:
         if reply_markup is not None:
             req["reply_markup"] = _markup_to_dict(reply_markup)
 
-    async def send_to_self(self, text: str) -> None:
-        """Send a text message to your Saved Messages."""
-        await self.send_message("me", text)
+    async def send_to_self(self, text: str, **options: Any) -> Message:
+        """Send a text message to your Saved Messages and return it.
+
+        Takes the keyword arguments of `send_message()`.
+        """
+        return await self.send_message("me", text, **options)
 
     async def edit_message(self, peer: Peer, message_id: int, new_text: str, *,
                            parse_mode: ParseMode | str | None = None,
                            reply_markup=None,
-                           no_webpage: bool = True) -> None:
-        """Edit the text of a message you sent.
+                           no_webpage: bool = True) -> Message:
+        """Edit the text of a message you sent and return the edited `Message`.
 
         `new_text` is parsed like in `send_message()`. Pass `reply_markup` to
-        change the keyboard and `no_webpage=False` to allow the link preview. Returns
-        None. Telegram rejects edits to messages you did not send.
+        change the keyboard and `no_webpage=False` to allow the link preview.
+        Telegram rejects edits to messages you did not send.
         """
         plain, entities = self._parse_text(new_text, parse_mode)
         input_peer = await self._resolve_peer(peer)
@@ -129,7 +132,8 @@ class MessageSendMethods:
             req["entities"] = entities
         if reply_markup is not None:
             req["reply_markup"] = _markup_to_dict(reply_markup)
-        await self._rpc(req)
+        resp = await self._rpc(req)
+        return self._extract_edited_message(resp, message_id, plain, input_peer)
 
     async def delete_message(self, message_id: int, revoke: bool = True, *, peer: Peer = None) -> None:
         """Delete one message. See `delete_messages()`."""
@@ -195,13 +199,13 @@ class MessageSendMethods:
                                noforwards: bool = False,
                                background: bool = False,
                                schedule_date: int | None = None,
-                               send_as: Any = None) -> None:
-        """Forward messages from `source` to `destination`.
+                               send_as: Any = None) -> list[Message]:
+        """Forward messages from `source` to `destination` and return the new messages.
 
         `message_ids` are IDs in `source`. `drop_author=True` sends the messages
-        without the "Forwarded from" header, and `drop_media_captions` removes
-        captions. `silent`, `noforwards`, `schedule_date` and `send_as` work as in
-        `send_message()`. Returns None.
+        without the "Forwarded from" header, which copies them, and
+        `drop_media_captions` removes captions. `silent`, `noforwards`,
+        `schedule_date` and `send_as` work as in `send_message()`.
         """
         from_peer = await self._resolve_peer(source)
         to_peer   = await self._resolve_peer(destination)
@@ -226,20 +230,16 @@ class MessageSendMethods:
             req["schedule_date"] = schedule_date
         if send_as is not None:
             req["send_as"] = await self._resolve_peer(send_as)
-        await self._rpc(req)
+        return self._extract_sent_messages(await self._rpc(req))
 
-    async def send_dice(self, peer: Peer, emoticon: str = "🎲") -> None:
-        """Send an animated dice. `emoticon` picks the kind, for example `"🎲"`
-        (default), `"🎯"`, `"🏀"`, `"⚽"`, `"🎳"` or `"🎰"`. Returns None.
+    async def send_dice(self, peer: Peer, emoticon: str = "🎲", **options: Any) -> Message:
+        """Send an animated dice and return the `Message`. `emoticon` picks the kind,
+        for example `"🎲"` (default), `"🎯"`, `"🏀"`, `"⚽"`, `"🎳"` or `"🎰"`.
+
+        The keyword arguments are those of `send_message()` that apply to media:
+        `reply_to`, `reply_markup`, `silent`, `schedule_date`, `send_as` and so on.
         """
-        input_peer = await self._resolve_peer(peer)
-        await self._rpc({
-            "_": "messages.sendMedia",
-            "peer": input_peer,
-            "media": {"_": "inputMediaDice", "emoticon": emoticon},
-            "message": "",
-            "random_id": _rand_i64(),
-        })
+        return await self._send_input_media(peer, {"_": "inputMediaDice", "emoticon": emoticon}, **options)
 
     async def send_chat_action(self, peer: Peer, action: "ChatAction | str") -> None:
         """Show a chat action such as "typing" to the other side.

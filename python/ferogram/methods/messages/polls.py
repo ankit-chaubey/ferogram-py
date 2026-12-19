@@ -16,9 +16,11 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from ..._internal import _as_input_channel
 from ..._wire import _rand_i64
-from ...types import Peer, PollResults
+from ...types import Message, Peer, PollResults
 
 
 class PollMethods:
@@ -28,8 +30,8 @@ class PollMethods:
                         multiple_choice: bool = False, public_voters: bool = False,
                         shuffle_answers: bool = False, hide_results_until_close: bool = False,
                         close_period: int | None = None, close_date: int | None = None,
-                        solution: str | None = None) -> None:
-        """Send a poll. Returns None.
+                        solution: str | None = None, **options: Any) -> Message:
+        """Send a poll and return the `Message`.
 
         `question` and `answers` are plain texts. For a quiz set `quiz=True` and pass the
         position of the right answer in `correct_index`, counting from 0. `solution` is
@@ -39,9 +41,10 @@ class PollMethods:
         `hide_results_until_close` hides the results until the poll is closed.
 
         `close_period` is the number of seconds the poll stays open, and `close_date` is
-        a Unix timestamp at which it closes.
+        a Unix timestamp at which it closes. The other keyword arguments are those of
+        `send_message()` that apply to media: `reply_to`, `reply_markup`, `silent`,
+        `schedule_date`, `send_as` and so on.
         """
-        input_peer = await self._resolve_peer(peer)
         poll: dict = {
             "_": "poll",
             "id": (_rand_i64() & 0x7FFFFFFFFFFFFFFF),
@@ -69,13 +72,7 @@ class PollMethods:
         if solution:
             media["solution"] = solution
             media["solution_entities"] = []
-        await self._rpc({
-            "_": "messages.sendMedia",
-            "peer": input_peer,
-            "media": media,
-            "message": "",
-            "random_id": _rand_i64(),
-        })
+        return await self._send_input_media(peer, media, **options)
 
     async def send_vote(self, peer: Peer, msg_id: int, options: list[bytes]) -> None:
         """Vote in a poll.

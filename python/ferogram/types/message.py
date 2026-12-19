@@ -233,22 +233,23 @@ class Message:
         client = self._require_client()
         await client.delete_messages_in(self.chat_id, [self.id], revoke=revoke)
 
-    async def edit(self, new_text: str, *, parse_mode: ParseMode | str | None = None) -> None:
-        """Replace the text of this message. Only works on messages sent by this
-        account. The local object keeps its old text.
+    async def edit(self, new_text: str, *, parse_mode: ParseMode | str | None = None) -> "Message":
+        """Replace the text of this message and return the edited `Message`. Only
+        works on messages sent by this account. This object keeps its old text.
         """
         client = self._require_client()
-        await client.edit_message(self.chat_id, self.id, new_text, parse_mode=parse_mode)
+        return await client.edit_message(self.chat_id, self.id, new_text, parse_mode=parse_mode)
 
     async def pin(self, notify: bool = False) -> None:
         """Pin this message. Members are only notified if `notify=True`."""
         client = self._require_client()
         await client.pin_message(self.chat_id, self.id, notify=notify)
 
-    async def forward_to(self, peer: Peer) -> None:
-        """Forward this message to `peer`."""
+    async def forward_to(self, peer: Peer) -> "Message":
+        """Forward this message to `peer` and return the new `Message`."""
         client = self._require_client()
-        await client.forward_messages(peer, self.chat_id, [self.id])
+        sent = await client.forward_messages(peer, self.chat_id, [self.id])
+        return sent[0]
 
     async def get_sender(self) -> "User | None":
         """Fetch the sender as a `User`, or None if the message has no sender."""

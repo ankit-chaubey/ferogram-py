@@ -11,6 +11,7 @@
 - `iter_participants()`, a `search` argument on `get_participants()`, the `"banned"` filter, member listing for basic groups, and `get_chat_member()`.
 
 ### Changed
+- `edit_message()`, `send_dice()`, `send_poll()` and `send_to_self()` return the `Message`, and `forward_messages()` returns the new messages as a list. They used to return `None`. `Message.edit()` and `Message.forward_to()` return them too. `send_dice()` and `send_poll()` also take `reply_to`, `reply_markup`, `silent` and the other send options.
 - The first argument after the peer in `send_photo()`, `send_video()`, `send_document()`, `send_audio()`, `send_voice()` and `send_sticker()` is now called `file`, not `path`. Pass it by position or update keyword calls.
 - `send_audio()` and `send_video()` detect the MIME type of the file. They used to force `audio/mpeg` and `video/mp4`.
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import logging
 import pathlib
 import struct
 import sys
@@ -31,6 +32,7 @@ USER = {"_": "inputPeerUser", "user_id": 3, "access_hash": 4}
 def make_client(peer=CHANNEL):
     client = Client.__new__(Client)
     client.calls = []
+    client._log = logging.getLogger("ferogram-test")
 
     async def rpc(obj, **_kwargs):
         tl.serialize(obj, SCHEMA)          # must be encodable, like the real _rpc

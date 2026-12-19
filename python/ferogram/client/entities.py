@@ -55,6 +55,22 @@ class EntityMixin:
         msg._client = self
         return msg
 
+    def _extract_edited_message(self, resp: dict, message_id: int, text: str,
+                                peer_id: dict | None = None) -> Message:
+        """Build a bound Message from the answer to an edit request."""
+        if isinstance(resp, dict) and resp.get("_") in ("updates", "updatesCombined"):
+            self._populate_cache(resp)
+            for u in resp.get("updates") or []:
+                raw = u.get("message") or {}
+                if u.get("_") in ("updateEditMessage", "updateEditChannelMessage") and raw.get("id") == message_id:
+                    msg = Message.from_tl(raw)
+                    msg._client = self
+                    return msg
+        self._log.warning("_extract_edited_message: no edit update in the response, constructing minimal Message")
+        msg = Message.from_tl({"_": "message", "id": message_id, "message": text, "peer_id": peer_id or {}, "date": 0})
+        msg._client = self
+        return msg
+
     def _extract_sent_messages(self, resp: dict) -> list[Message]:
         """Build bound Messages from the answer to an album or other multi-message send."""
         if not isinstance(resp, dict) or resp.get("_") not in ("updates", "updatesCombined"):
