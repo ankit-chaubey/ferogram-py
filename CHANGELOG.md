@@ -19,6 +19,7 @@
 - `send_audio()` and `send_video()` detect the MIME type of the file. They used to force `audio/mpeg` and `video/mp4`.
 
 ### Fixed
+- `get_chat()` raised `AttributeError` for a user. It returns a `Chat` built from the user now.
 - `send_document()` sets `force_file`, so an image sent as a document stays a file.
 - Plain raw names that exist in several namespaces, such as `raw.functions.CheckUsername`, raise `AttributeError` and list the namespaces. They used to silently pick one. For types the plain name now means the type without a namespace, so `raw.types.Photo` is the ordinary `Photo` and no longer `photos.Photo`.
 - `invoke()`, `app(request)` and `app.raw.*` raise typed `RpcError` subclasses and follow data center migrations. They used to raise a plain `RuntimeError` and skip the migration retry.

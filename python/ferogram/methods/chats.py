@@ -63,10 +63,8 @@ class ChatMethods(ChatPhotoMethods):
             return _Chat.from_tl(chats[0]) if chats else None
         if t == "inputPeerUser":
             users = await self.get_users_by_id([input_peer["user_id"]])
-            raw = users[0] if users else None
-            if not raw:
-                return None
-            return _Chat.from_tl(raw)
+            user = users[0] if users else None
+            return _Chat.from_tl(user.raw) if user else None
         return None
 
     async def join_chat(self, peer: str) -> _Chat | None:
