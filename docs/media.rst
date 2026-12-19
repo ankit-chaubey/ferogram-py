@@ -25,6 +25,18 @@ use ``forward_messages(..., drop_author=True)``.
 Downloading
 -----------
 
+``download_media()`` saves a file with several connections at once and is the
+fastest way to get a whole file onto disk. ``iter_download()`` streams it instead,
+as chunks of ``bytes``, so you can process or serve a file without writing it
+anywhere. It can start at any byte and read a fixed length::
+
+    async for chunk in app.iter_download(message):
+        out.write(chunk)
+
+    # bytes 1000000 to 1999999 only
+    async for chunk in app.iter_download(message, offset=1_000_000, limit=1_000_000):
+        ...
+
 .. autoclass:: ferogram.methods.media.download.DownloadMethods
 
 Uploading

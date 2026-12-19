@@ -17,15 +17,37 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Callable
+from contextlib import AsyncExitStack
+from typing import Any, AsyncIterator, Callable
 
 from ..._internal import _parse_migrate
 from ...raw import tl as _tl
 from ...raw.generated._tl_schema import _SCHEMA, _SCHEMA_BY_CID
 from ...transfer import TransferHandle
-from ...types import Peer
+from ...types import Document, Message, Peer, Photo
 from ._flood import _MAX_FLOOD_SLEEP, _parse_flood_wait
 from ._progress import run_with_progress
+from .locate import media_location
+
+# Telegram only serves chunks that start at a multiple of the chunk size, so the
+# size has to divide 1 MiB. 512 KiB is the largest the connection reads safely.
+_MAX_CHUNK = 512 * 1024
+
+
+def _media_dict(file: Any) -> dict:
+    """The `messageMedia...` dict behind a Message, Photo or Document."""
+    if isinstance(file, dict):
+        return file
+    if isinstance(file, Message):
+        media = file.raw.get("media")
+        if not isinstance(media, dict):
+            raise ValueError("this message has no media")
+        return media
+    if isinstance(file, Photo):
+        return {"_": "messageMediaPhoto", "photo": file.raw}
+    if isinstance(file, Document):
+        return {"_": "messageMediaDocument", "document": file.raw}
+    raise TypeError(f"cannot download {type(file).__name__}: pass a Message, Photo or Document")
 
 
 class DownloadMethods:
@@ -58,6 +80,96 @@ class DownloadMethods:
             lambda h: self._download_message_media(peer, msg_id, path, h, quality, cdn),
             on_progress, handle,
         )
+
+    async def iter_download(self, file: Any, *, offset: int = 0, limit: int | None = None,
+                            chunk_size: int | None = None, quality: str = "original") -> AsyncIterator[bytes]:
+        """Stream a file from Telegram as `bytes` chunks, without writing it to disk::
+
+            async for chunk in app.iter_download(message):
+                out.write(chunk)
+
+        `file` is a `Message` with media, a `Photo` or a `Document`. The chunks come
+        in order and the next one is already on its way while you handle the current
+        one. Stopping the loop early stops the download.
+
+        `offset` is the byte to start at and `limit` the number of bytes to read, so
+        you can fetch one range of a large file, for example to serve an HTTP range
+        request. The first chunk is cut at `offset` and the last at `limit`.
+        `chunk_size` must be a multiple of 4096 that divides 1048576 and is at most
+        524288, and defaults to what `download_media()` uses. `quality` works as in
+        `download_media()`.
+
+        This uses one connection, so `download_media()` is faster for saving a whole
+        file.
+        """
+        if quality not in ("original", "highest", "lowest"):
+            raise ValueError(f'unknown quality {quality!r}, use: "original" | "highest" | "lowest"')
+        if offset < 0 or (limit is not None and limit < 0):
+            raise ValueError("offset and limit cannot be negative")
+        location, file_size, dc_id = media_location(_media_dict(file), quality, self._dc_id)
+        size = chunk_size or self._download_chunk_size(file_size)
+        if size % 4096 or size > _MAX_CHUNK or (1 << 20) % size:
+            raise ValueError("chunk_size must be a multiple of 4096 that divides 1048576 and is at most 524288")
+        end = None if limit is None else offset + limit
+        if file_size > 0:
+            end = file_size if end is None else min(end, file_size)
+        if end is not None and offset >= end:
+            return
+
+        async with AsyncExitStack() as stack:
+            if dc_id == self._dc_id:
+                conn = self._require_conn()
+            else:
+                conn = await stack.enter_async_context(self._worker_slot(dc_id))
+
+            async def fetch(at: int) -> bytes:
+                nonlocal conn
+                migrations = 0
+                while True:
+                    request = _tl.serialize(
+                        {"_": "upload.getFile", "location": location, "offset": at, "limit": size}, _SCHEMA,
+                    )
+                    try:
+                        response = await conn.rpc_call(request)
+                    except RuntimeError as e:
+                        flood = _parse_flood_wait(str(e))
+                        if flood is not None and flood <= _MAX_FLOOD_SLEEP:
+                            await asyncio.sleep(flood + 0.5)
+                            continue
+                        new_dc = _parse_migrate(str(e))
+                        if new_dc is not None and migrations < 3:
+                            migrations += 1
+                            conn = await self._open_worker_conn(new_dc)
+                            continue
+                        raise
+                    result = _tl.deserialize(response, _SCHEMA_BY_CID)
+                    if not isinstance(result, dict):
+                        return b""
+                    if result.get("_") == "upload.fileCdnRedirect":
+                        raise RuntimeError("Telegram moved this file to a CDN, use download_media(cdn=True)")
+                    return result.get("bytes", b"")
+
+            position = offset - offset % size
+            pending = asyncio.ensure_future(fetch(position))
+            try:
+                while True:
+                    data = await pending
+                    pending = None
+                    following = position + size
+                    last = len(data) < size or (end is not None and following >= end)
+                    if not last:
+                        pending = asyncio.ensure_future(fetch(following))
+                    start = max(offset - position, 0)
+                    stop = len(data) if end is None else min(len(data), end - position)
+                    if stop > start:
+                        yield data[start:stop]
+                    if last:
+                        return
+                    position = following
+            finally:
+                if pending is not None:
+                    pending.cancel()
+                    await asyncio.gather(pending, return_exceptions=True)
 
     async def _download_message_media(self, peer: Peer, msg_id: int, path: str,
                                       handle: "TransferHandle | None", quality: str,

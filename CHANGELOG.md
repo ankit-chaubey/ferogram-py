@@ -1,6 +1,7 @@
 ## 0.5.8 (19-12-2026)
 
 ### Added
+- `iter_download()` streams a `Message`, `Photo` or `Document` as `bytes` chunks, from any offset and for any length, without writing it to disk.
 - `Message.click()` presses a button by position, text or data, and `Message.copy()` sends a message again without the "Forwarded from" header.
 - `request_callback_answer()` presses a callback button and returns the bot's `CallbackAnswer`.
 - `get_inline_bot_results()` queries a bot in inline mode and returns `InlineResults`, and `send_inline_bot_result()` sends one of the results. `InlineResults.send()` does both steps from the result list.
