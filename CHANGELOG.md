@@ -1,6 +1,21 @@
 ## 0.5.8 (19-12-2026)
 
+### Added
+- `send_file()` sends a path, a URL, `bytes`, a binary file object, or a `Message`, `Photo` or `Document` you already have. Pass a list to send an album. The type is picked from the content, and `force_document`, `voice_note`, `video_note`, `animation`, `spoiler`, `ttl`, `thumb`, `duration`, `width` and `height` change how it goes out.
+- `send_location()` sends a location, a venue or a live location, and `send_contact()` sends a contact.
+- `Message.reply_file()`.
+- All media sends take `reply_markup`, `silent`, `schedule_date`, `send_as`, `noforwards`, `background` and `clear_draft`. `reply_to` accepts a `Message` as well as an ID, here and in `send_message()`.
+- Peers can be given as `t.me` links (chat, message and `t.me/c/` links), `tg://resolve` and `tg://user` links, and phone numbers. Resolved usernames are remembered for ten minutes.
+- `get_entity()` returns a `User` or `Chat` for any peer, and takes a list.
+- `iter_messages()` takes `search`, `from_user`, `filter`, `reply_to`, `reverse`, `ids`, `offset_date`, `min_id` and `max_id`. `search_messages()` passes them on, and `search_global()` takes `filter`.
+- `iter_participants()`, a `search` argument on `get_participants()`, the `"banned"` filter, member listing for basic groups, and `get_chat_member()`.
+
+### Changed
+- The first argument after the peer in `send_photo()`, `send_video()`, `send_document()`, `send_audio()`, `send_voice()` and `send_sticker()` is now called `file`, not `path`. Pass it by position or update keyword calls.
+- `send_audio()` and `send_video()` detect the MIME type of the file. They used to force `audio/mpeg` and `video/mp4`.
+
 ### Fixed
+- `send_document()` sets `force_file`, so an image sent as a document stays a file.
 - Plain raw names that exist in several namespaces, such as `raw.functions.CheckUsername`, raise `AttributeError` and list the namespaces. They used to silently pick one. For types the plain name now means the type without a namespace, so `raw.types.Photo` is the ordinary `Photo` and no longer `photos.Photo`.
 - `invoke()`, `app(request)` and `app.raw.*` raise typed `RpcError` subclasses and follow data center migrations. They used to raise a plain `RuntimeError` and skip the migration retry.
 

@@ -23,6 +23,9 @@ async def main():
     async with app:
         await app.send_photo("me", "photo.jpg", caption="my photo")
         await app.send_document("me", "report.pdf", caption="report")
+        await app.send_file("me", "https://example.com/cat.png")
+        await app.send_file("me", ["a.jpg", "b.jpg", "clip.mp4"], caption="holiday")
+        await app.send_location("me", 48.8584, 2.2945, title="Eiffel Tower", address="Paris")
 
 
 asyncio.run(main())
