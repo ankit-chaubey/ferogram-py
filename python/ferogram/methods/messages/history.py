@@ -16,7 +16,45 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from typing import Any, AsyncIterator
+
 from ...types import Message, Peer
+
+# Names accepted by the `filter` argument of `iter_messages()` and `search_messages()`.
+_MESSAGE_FILTERS = {
+    "photo": "inputMessagesFilterPhotos",
+    "video": "inputMessagesFilterVideo",
+    "photo_video": "inputMessagesFilterPhotoVideo",
+    "document": "inputMessagesFilterDocument",
+    "url": "inputMessagesFilterUrl",
+    "gif": "inputMessagesFilterGif",
+    "voice": "inputMessagesFilterVoice",
+    "music": "inputMessagesFilterMusic",
+    "round_voice": "inputMessagesFilterRoundVoice",
+    "round_video": "inputMessagesFilterRoundVideo",
+    "mentions": "inputMessagesFilterMyMentions",
+    "geo": "inputMessagesFilterGeo",
+    "contacts": "inputMessagesFilterContacts",
+    "pinned": "inputMessagesFilterPinned",
+    "chat_photos": "inputMessagesFilterChatPhotos",
+}
+
+
+def _message_filter(value: str | dict | None) -> dict:
+    if value is None:
+        return {"_": "inputMessagesFilterEmpty"}
+    if isinstance(value, dict):
+        return value
+    if value not in _MESSAGE_FILTERS:
+        raise ValueError(f"unknown message filter {value!r}, use one of {sorted(_MESSAGE_FILTERS)}")
+    return {"_": _MESSAGE_FILTERS[value]}
+
+
+def _unix(value: datetime | int | None) -> int:
+    if value is None:
+        return 0
+    return int(value.timestamp()) if isinstance(value, datetime) else int(value)
 
 
 class MessageHistoryMethods:
@@ -70,42 +108,24 @@ class MessageHistoryMethods:
                 break
         return out
 
-    async def search_messages(self, peer: Peer, query: str, limit: int = 100) -> list[Message]:
-        """Search one chat for `query` and return up to `limit` messages, newest first.
+    async def search_messages(self, peer: Peer, query: str = "", limit: int | None = 100,
+                              **options: Any) -> list[Message]:
+        """Search one chat and return up to `limit` messages, newest first.
 
-        Use `search_global()` to search all chats.
+        This is `iter_messages()` collected into a list: `query` is its `search`
+        argument and every other keyword argument is passed on, for example
+        `from_user=` and `filter="photo"`. Use `search_global()` to search all chats.
         """
-        input_peer = await self._resolve_peer(peer)
-        out: list[Message] = []
-        cur = 0
-        while len(out) < limit:
-            batch = min(100, limit - len(out))
-            result = await self._rpc({
-                "_": "messages.search",
-                "peer": input_peer,
-                "q": query,
-                "filter": {"_": "inputMessagesFilterEmpty"},
-                "min_date": 0,
-                "max_date": 0,
-                "offset_id": cur,
-                "add_offset": 0,
-                "limit": batch,
-                "max_id": 0,
-                "min_id": 0,
-                "hash": 0,
-            })
-            page = self._wrap_messages(result)
-            out.extend(page)
-            cur = page[-1].id if page else 0
-            if len(page) < batch or not cur:
-                break
-        return out
+        return [m async for m in self.iter_messages(peer, limit, search=query, **options)]
 
-    async def search_global(self, query: str, limit: int = 100) -> list[Message]:
+    async def search_global(self, query: str, limit: int = 100, *,
+                            filter: str | dict | None = None) -> list[Message]:
         """Search all of your chats for `query` and return up to `limit` messages.
 
-        Results are fetched in pages of up to 100 messages.
+        `filter` limits the results to one kind of message, with the same names as
+        in `iter_messages()`. Results are fetched in pages of up to 100 messages.
         """
+        tl_filter = _message_filter(filter)
         out: list[Message] = []
         rate = 0
         offset_peer: dict = {"_": "inputPeerEmpty"}
@@ -115,7 +135,7 @@ class MessageHistoryMethods:
             result = await self._rpc({
                 "_": "messages.searchGlobal",
                 "q": query,
-                "filter": {"_": "inputMessagesFilterEmpty"},
+                "filter": tl_filter,
                 "min_date": 0,
                 "max_date": 0,
                 "offset_rate": rate,
@@ -209,31 +229,93 @@ class MessageHistoryMethods:
             return page.get("url") if isinstance(page, dict) else None
         return None
 
-    async def iter_messages(self, peer: Peer, *, limit: int | None = None, offset_id: int = 0):
-        """Iterate over a chat's history, newest first, as an async generator::
+    async def iter_messages(self, peer: Peer, limit: int | None = None, *,
+                            offset_id: int = 0, offset_date: datetime | int | None = None,
+                            min_id: int = 0, max_id: int = 0, search: str = "",
+                            from_user: Peer | None = None, filter: str | dict | None = None,
+                            reply_to: int | Message | None = None, reverse: bool = False,
+                            ids: int | list[int] | None = None) -> AsyncIterator[Message]:
+        """Iterate over the messages of a chat as an async generator::
 
             async for message in app.iter_messages("me", limit=500):
                 print(message.text)
 
-        `limit=None` goes all the way back to the first message. `offset_id` starts
-        after that message ID instead of at the latest one.
+            async for message in app.iter_messages(chat, search="invoice", from_user="@bob"):
+                ...
+
+            async for message in app.iter_messages(chat, filter="photo", reverse=True):
+                ...
+
+        Newest first by default. `limit=None` goes through the whole chat.
+
+        * `offset_id` starts after that message ID and `offset_date` (a `datetime`
+          or Unix timestamp) starts at that date.
+        * `min_id` and `max_id` only return messages with an ID above `min_id` and
+          below `max_id`.
+        * `search` only returns messages that contain the text, `from_user` only
+          those sent by that user, and `filter` only one kind of message: `"photo"`,
+          `"video"`, `"photo_video"`, `"document"`, `"url"`, `"gif"`, `"voice"`,
+          `"music"`, `"round_voice"`, `"round_video"`, `"mentions"`, `"geo"`,
+          `"contacts"`, `"pinned"` or `"chat_photos"`. A raw TL filter dict also works.
+        * `reply_to` is the ID of a post or topic message and returns only the
+          replies in its thread, which is how comments on a channel post are read.
+        * `reverse=True` goes from the oldest message to the newest.
+        * `ids` is one message ID or a list of them and returns exactly those
+          messages. IDs that do not exist are skipped. The other arguments are
+          ignored then.
         """
+        if ids is not None:
+            wanted = [ids] if isinstance(ids, int) else list(ids)
+            for i in range(0, len(wanted), 100):
+                for message in await self.get_messages_by_id(peer, wanted[i:i + 100]):
+                    yield message
+            return
+        input_peer = await self._resolve_peer(peer)
+        from_peer = await self._resolve_peer(from_user) if from_user is not None else None
+        tl_filter = _message_filter(filter)
+        searching = bool(search) or from_peer is not None or reply_to is not None or filter is not None
+        date = _unix(offset_date)
         remaining = limit
-        cur_offset = offset_id
-        batch = 100
+        cursor = max(offset_id, min_id, 1) if reverse else offset_id
+        last_id = 0
+        first = True
         while True:
-            chunk_size = batch if remaining is None else min(batch, remaining)
-            if chunk_size <= 0:
+            size = 100 if remaining is None else min(100, remaining)
+            if size <= 0:
                 return
-            msgs = await self.get_message_history(peer, chunk_size, cur_offset)
-            if not msgs:
-                return
-            for m in msgs:
-                yield m
+            if searching:
+                req: dict = {
+                    "_": "messages.search", "peer": input_peer, "q": search, "filter": tl_filter,
+                    "min_date": date if reverse else 0, "max_date": 0 if reverse else date,
+                    "offset_id": cursor, "add_offset": -size if reverse else 0, "limit": size,
+                    "max_id": max_id, "min_id": min_id, "hash": 0,
+                }
+                if from_peer is not None:
+                    req["from_id"] = from_peer
+                if reply_to is not None:
+                    req["top_msg_id"] = getattr(reply_to, "id", reply_to)
+            else:
+                req = {
+                    "_": "messages.getHistory", "peer": input_peer, "offset_id": cursor,
+                    "offset_date": date if first else 0,
+                    "add_offset": -size if reverse else 0, "limit": size,
+                    "max_id": max_id, "min_id": min_id, "hash": 0,
+                }
+            first = False
+            page = self._wrap_messages(await self._rpc(req))
+            fetched = len(page)
+            if reverse:
+                page = [m for m in sorted(page, key=lambda m: m.id) if m.id > last_id]
+                if page:
+                    last_id = page[-1].id
+                    cursor = last_id
+            elif page:
+                cursor = page[-1].id
+            if limit is not None:
+                page = page[:remaining]
+            for message in page:
+                yield message
             if remaining is not None:
-                remaining -= len(msgs)
-                if remaining <= 0:
-                    return
-            if len(msgs) < chunk_size:
+                remaining -= len(page)
+            if not page or fetched < size:
                 return
-            cur_offset = msgs[-1].id

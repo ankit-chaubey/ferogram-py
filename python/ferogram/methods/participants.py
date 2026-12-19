@@ -17,9 +17,10 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, AsyncIterator
 
-from .._internal import _srp_answer
+from .._internal import _as_input_channel, _srp_answer
+from ..errors import UserNotParticipant
 from ..types import ChatMember, Peer
 
 
@@ -49,48 +50,138 @@ class ParticipantMethods:
         })
         return self._members(result)
 
-    async def get_participants(self, peer: Peer, limit: int = 200) -> list[ChatMember]:
-        """Return the most recent members of a channel or supergroup, up to `limit`.
+    async def get_participants(self, peer: Peer, limit: int | None = 200, *, search: str = "",
+                               filter: str = "recent") -> list[ChatMember]:
+        """Return the members of a group or channel as a list, up to `limit`.
 
-        This is `get_participants_filtered()` with the `"recent"` filter.
+        This is `iter_participants()` collected into a list, and takes the same
+        `search` and `filter` arguments. `limit=None` returns every member Telegram
+        lets you list.
         """
-        return await self.get_participants_filtered(peer, "recent", limit)
+        return [m async for m in self.iter_participants(peer, limit, search=search, filter=filter)]
 
-    async def get_participants_filtered(self, peer: Peer, filter: str = "recent", limit: int = 200) -> list[ChatMember]:
-        """Return members of a channel or supergroup that match a filter, up to `limit`.
+    async def iter_participants(self, peer: Peer, limit: int | None = None, *, search: str = "",
+                                filter: str = "recent") -> AsyncIterator[ChatMember]:
+        """Iterate over the members of a group, supergroup or channel::
 
-        `filter` is one of `"recent"`, `"admins"`, `"kicked"`, `"bots"` and `"contacts"`,
-        and any other value raises `ValueError`. Members are fetched in pages of 200.
+            async for member in app.iter_participants(chat, search="ann"):
+                print(member.user_id, member.user)
+
+        `search` keeps members whose name or username contains the text and works
+        with the filters `"recent"`, `"kicked"`, `"banned"` and `"contacts"`.
+        `filter` is one of `"recent"`, `"admins"`, `"kicked"`, `"banned"`,
+        `"bots"` and `"contacts"`, and any other value raises `ValueError`.
+        `"kicked"` lists users that are removed, `"banned"` those with restricted
+        rights too. Members of supergroups and channels come in pages of 200. A
+        basic group is read in one request and supports `search` and the filters
+        `"recent"`, `"admins"` and `"bots"`.
         """
+        tl_filter = self._participant_filter(filter, search)
         input_peer = await self._resolve_peer(peer)
-        filter_map = {
-            "recent": "channelParticipantsRecent",
-            "admins": "channelParticipantsAdmins",
-            "kicked": "channelParticipantsKicked",
-            "bots": "channelParticipantsBots",
-            "contacts": "channelParticipantsContacts",
-        }
-        if filter not in filter_map:
-            raise ValueError(f"unknown participant filter {filter!r}, use one of {sorted(filter_map)}")
-        tl_filter = {"_": filter_map[filter]}
-        if filter in ("kicked", "contacts"):
-            tl_filter["q"] = ""
-        out: list[ChatMember] = []
-        while len(out) < limit:
-            batch = min(200, limit - len(out))
+        kind = input_peer.get("_")
+        if kind == "inputPeerChat":
+            for member in await self._basic_group_members(input_peer["chat_id"], filter, search, limit):
+                yield member
+            return
+        if kind != "inputPeerChannel":
+            raise ValueError("members can only be listed for groups and channels")
+        channel = _as_input_channel(input_peer, "iter_participants")
+        count = 0
+        while limit is None or count < limit:
+            batch = 200 if limit is None else min(200, limit - count)
             result = await self._rpc({
                 "_": "channels.getParticipants",
-                "channel": input_peer,
+                "channel": channel,
                 "filter": tl_filter,
-                "offset": len(out),
+                "offset": count,
                 "limit": batch,
                 "hash": 0,
             })
             page = self._members(result)
-            out.extend(page)
+            for member in page:
+                yield member
+            count += len(page)
             if len(page) < batch:
-                break
-        return out
+                return
+
+    @staticmethod
+    def _participant_filter(filter: str, search: str) -> dict:
+        names = {
+            "recent": "channelParticipantsRecent",
+            "admins": "channelParticipantsAdmins",
+            "kicked": "channelParticipantsKicked",
+            "banned": "channelParticipantsBanned",
+            "bots": "channelParticipantsBots",
+            "contacts": "channelParticipantsContacts",
+        }
+        if filter not in names:
+            raise ValueError(f"unknown participant filter {filter!r}, use one of {sorted(names)}")
+        if filter == "recent" and search:
+            return {"_": "channelParticipantsSearch", "q": search}
+        if filter in ("kicked", "banned", "contacts"):
+            return {"_": names[filter], "q": search}
+        if search:
+            raise ValueError(f"search does not work with the {filter!r} filter")
+        return {"_": names[filter]}
+
+    async def _basic_group_members(self, chat_id: int, filter: str, search: str,
+                                   limit: int | None) -> list[ChatMember]:
+        if filter not in ("recent", "admins", "bots"):
+            raise ValueError(f"basic groups only support the filters 'recent', 'admins' and 'bots', not {filter!r}")
+        result = await self._rpc({"_": "messages.getFullChat", "chat_id": chat_id})
+        if not isinstance(result, dict):
+            return []
+        self._populate_cache(result)
+        participants = ((result.get("full_chat") or {}).get("participants") or {}).get("participants") or []
+        users = {u.get("id"): u for u in result.get("users") or [] if isinstance(u, dict)}
+        members = [ChatMember.from_tl(p, users) for p in participants if isinstance(p, dict)]
+        if filter == "admins":
+            members = [m for m in members if m.is_admin]
+        elif filter == "bots":
+            members = [m for m in members if m.user is not None and m.user.is_bot]
+        if search:
+            needle = search.casefold()
+            members = [
+                m for m in members if m.user is not None
+                and needle in f"{m.user.first_name} {m.user.last_name} {m.user.username or ''}".casefold()
+            ]
+        return members if limit is None else members[:limit]
+
+    async def get_chat_member(self, peer: Peer, user: Peer) -> ChatMember | None:
+        """Return one member of a group or channel as a `ChatMember`, or None if
+        the user is not in it.
+        """
+        input_peer = await self._resolve_peer(peer)
+        user_peer = await self._resolve_peer(user)
+        if input_peer.get("_") == "inputPeerChannel":
+            try:
+                result = await self._rpc({
+                    "_": "channels.getParticipant",
+                    "channel": _as_input_channel(input_peer, "get_chat_member"),
+                    "participant": user_peer,
+                })
+            except UserNotParticipant:
+                return None
+            if not isinstance(result, dict) or not isinstance(result.get("participant"), dict):
+                return None
+            self._populate_cache(result)
+            users = {u.get("id"): u for u in result.get("users") or [] if isinstance(u, dict)}
+            return ChatMember.from_tl(result["participant"], users)
+        if input_peer.get("_") == "inputPeerChat":
+            wanted = user_peer.get("user_id")
+            for member in await self._basic_group_members(input_peer["chat_id"], "recent", "", None):
+                if member.user_id == wanted:
+                    return member
+            return None
+        raise ValueError("get_chat_member: peer must be a group or channel")
+
+    async def get_participants_filtered(self, peer: Peer, filter: str = "recent", limit: int = 200) -> list[ChatMember]:
+        """Return members that match a filter, up to `limit`.
+
+        Same as `get_participants()` with `filter` as the second argument. `filter` is
+        one of `"recent"`, `"admins"`, `"kicked"`, `"banned"`, `"bots"` and `"contacts"`.
+        """
+        return await self.get_participants(peer, limit, filter=filter)
 
     async def kick_participant(self, peer: Peer, user: str) -> None:
         """Remove a user from a channel or supergroup so that they can join again.
