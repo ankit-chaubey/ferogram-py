@@ -66,6 +66,13 @@ Inline mode
 
 .. autoclass:: ferogram.types.InlineDocument
 
+.. autoclass:: ferogram.types.InlineResults
+   :members: send
+
+.. autoclass:: ferogram.types.InlineResult
+
+.. autoclass:: ferogram.types.CallbackAnswer
+
 Login and account
 -----------------
 

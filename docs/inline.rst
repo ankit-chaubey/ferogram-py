@@ -149,3 +149,19 @@ When it is pressed, the callback query carries an ``inline_message_id``, and
 
 For ``message_id``, an inline message has ``0``, which is how you tell it apart
 from a message in a chat. See :doc:`keyboards` for buttons and callbacks.
+
+Ask another bot
+---------------
+
+A user account can run an inline query against any bot, the same as typing
+``@bot query`` in a chat, and send one of the results::
+
+   results = await app.get_inline_bot_results("@gif", "cats", chat)
+   for r in results:
+       print(r.id, r.type, r.title)
+
+   await results.send(0)                 # send the first result to chat
+   await results.send("abc", peer="me")  # or pick one by ID and send it elsewhere
+
+``results.next_offset`` is the ``offset`` for the next page. ``send_inline_bot_result()``
+does the same from a ``query_id`` and a result ID.

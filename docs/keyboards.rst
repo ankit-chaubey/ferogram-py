@@ -142,3 +142,19 @@ the keyboard away. ``ForceReply()`` makes Telegram open the reply box for your
 message.
 
 See :doc:`bots` for the full reference of every keyboard class.
+
+Pressing buttons from a user account
+------------------------------------
+
+A user account can press the buttons of a message that a bot sent, the same as
+tapping them in the app. ``Message.click()`` finds the button by position, by
+``(row, column)``, by its text or by its callback data::
+
+   answer = await message.click("Next")
+   print(answer.message, answer.alert)
+
+   await message.click(data="page:2")
+
+A callback button returns the bot's ``CallbackAnswer``, a URL button returns its
+URL, and a button of a reply keyboard sends its text. To press a button of a message
+you only know by ID, use ``request_callback_answer(chat, message_id, data)``.

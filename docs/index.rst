@@ -119,11 +119,14 @@ Where to start
 
    getting-started
    accounts
+   peers
+   formatting
    handlers
    keyboards
    inline
    deployment
    examples
+   faq
 
 .. toctree::
    :maxdepth: 2
