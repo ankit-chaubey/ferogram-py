@@ -52,6 +52,18 @@ Where to start
 
       Inline and reply keyboards, button presses and pagination.
 
+   .. grid-item-card:: Inline mode
+      :link: inline
+      :link-type: doc
+
+      Answer inline queries, page through results and edit inline messages.
+
+   .. grid-item-card:: Running in production
+      :link: deployment
+      :link-type: doc
+
+      Logging, clean shutdown, missed updates, proxies and services.
+
    .. grid-item-card:: Examples
       :link: examples
       :link-type: doc
@@ -109,6 +121,8 @@ Where to start
    accounts
    handlers
    keyboards
+   inline
+   deployment
    examples
 
 .. toctree::
