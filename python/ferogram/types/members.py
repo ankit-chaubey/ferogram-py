@@ -25,10 +25,7 @@ from .user import User
 class ChatMember:
     """A member of a chat, with their role.
 
-    Fields: `user_id`; `user` (a `User` when the response carried the details,
-    otherwise None); `rank` (the custom admin title); `is_admin`, `is_creator`
-    and `is_banned`; `banned_until` (a Unix timestamp, or None);
-    `joined_date`; and `raw`. The `status` property sums up the role.
+    The `status` property sums up the role.
     """
     class Status(StrEnum):
         """The role of a member: `CREATOR`, `ADMIN`, `BANNED` or `MEMBER`."""
@@ -38,14 +35,23 @@ class ChatMember:
         MEMBER = "member"
 
     user_id: int
+    """ID of the member."""
     rank: str
+    """The custom title of an admin. Empty if none."""
     is_admin: bool
+    """True for admins, including the creator."""
     is_creator: bool
+    """True for the creator of the chat."""
     is_banned: bool
+    """True if the member is banned."""
     banned_until: int | None
+    """When the ban ends as a Unix timestamp, or None. Telegram uses 0 for a ban that never ends."""
     joined_date: int | None
+    """When the member joined as a Unix timestamp, if Telegram reports it, else None."""
     user: User | None = None
+    """The `User` when the response carried the details, otherwise None."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict, users: dict | None = None) -> "ChatMember":

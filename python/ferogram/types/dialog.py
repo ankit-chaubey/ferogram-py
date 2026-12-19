@@ -24,20 +24,23 @@ from .enums import ChatType
 @dataclass
 class Dialog:
     """An entry in the chat list, as returned by `get_dialogs()`.
-
-    Fields: `chat` (a `Chat`; only the ID is filled in when the chat isn't
-    cached); `top_message_id`; `unread_count`, `unread_mentions_count` and
-    `unread_reactions_count`; `pinned`; `folder_id` (None when the dialog
-    isn't in a folder); and `raw`.
     """
     chat: Chat
+    """The chat. Only the ID is filled in when the chat isn't cached."""
     top_message_id: int
+    """ID of the latest message in the dialog."""
     unread_count: int
+    """Number of unread messages."""
     unread_mentions_count: int
+    """Number of unread messages that mention this account."""
     unread_reactions_count: int
+    """Number of unread reactions to this account's messages."""
     pinned: bool
+    """True if the dialog is pinned to the top of the list."""
     folder_id: int | None
+    """ID of the folder the dialog is in, or None."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "Dialog":

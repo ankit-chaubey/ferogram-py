@@ -27,20 +27,23 @@ class MessageEntity:
 
     `offset` and `length` are in UTF-16 code units, the way Telegram counts
     them.
-
-    Fields: `type` (a snake_case name such as `bold`, `url`, `text_url` or
-    `mention_name`); `offset`; `length`; `url` (for text links); `user_id`
-    (for mentions by ID); `language` (for code blocks); `custom_emoji_id`; and
-    `raw`.
     """
     type: str
+    """Snake_case name of the kind, such as `bold`, `url`, `text_url` or `mention_name`."""
     offset: int
+    """Start of the span in UTF-16 code units, the way Telegram counts."""
     length: int
+    """Length of the span in UTF-16 code units."""
     url: str | None = None
+    """The target of a `text_url` entity, or None."""
     user_id: int | None = None
+    """The mentioned user of a `mention_name` entity, or None."""
     language: str | None = None
+    """The language of a code block, or None."""
     custom_emoji_id: int | None = None
+    """ID of a custom emoji entity, or None."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "MessageEntity":

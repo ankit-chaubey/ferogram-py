@@ -34,20 +34,23 @@ class CallbackQuery(Update):
     handlers.
 
     Call `answer()` so the button stops showing a loading state.
-
-    Fields: `query_id`; `sender_id`; `chat_id`; `message_id` (0 for messages
-    sent through inline mode); `chat_instance`; `data` (the bytes set on the
-    button); `game_short_name`; `inline_message_id` (an `InlineMessageId`, or
-    None); and `raw`.
     """
     query_id: int
+    """ID of the query. `answer()` uses it."""
     sender_id: int
+    """ID of the user who pressed the button."""
     chat_id: int
+    """ID of the chat that holds the message. For a private chat this is the user's ID."""
     message_id: int
+    """ID of the message that holds the button, or 0 for messages sent through inline mode."""
     chat_instance: int
+    """Identifier Telegram assigns to the chat the message is shown in."""
     data: bytes
+    """The bytes set on the button, as bytes."""
     game_short_name: str
+    """Short name of the game, for game buttons. Empty otherwise."""
     inline_message_id: InlineMessageId | None
+    """An `InlineMessageId` for messages sent through inline mode, otherwise None."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "CallbackQuery":
@@ -113,18 +116,19 @@ class InlineQuery(Update):
     """A user typing `@yourbot query`. Delivered to `on_inline_query()` handlers.
 
     Answer it with `answer()`.
-
-    Fields: `query_id`; `sender_id`; `query` (the text typed); `offset` (the
-    `next_offset` you returned earlier, empty on the first page); `chat_type`
-    (a `ChatType`, or None); `location` (a `(latitude, longitude)` tuple, or
-    None); and `raw`.
     """
     query_id: int
+    """ID of the query. `answer()` uses it."""
     sender_id: int
+    """ID of the user who typed the query."""
     query: str
+    """The text typed after the bot's username."""
     offset: str
+    """The `next_offset` you returned earlier. Empty on the first page."""
     chat_type: ChatType | None
+    """The kind of chat the user is typing in, as a `ChatType`, or None."""
     location: tuple[float, float] | None
+    """The user's location as a `(latitude, longitude)` tuple, or None."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "InlineQuery":

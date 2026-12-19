@@ -49,24 +49,31 @@ class Chat:
 
     IDs follow the Bot API convention. Users are positive, basic groups are
     negative, and channels, supergroups and communities are below -1000000000.
-
-    Fields: `id`; `title` (the full name for private chats); `username`;
-    `type` (a `ChatType`); `is_channel`, `is_megagroup`, `is_gigagroup`,
-    `is_broadcast` and `is_community`; `members_count` (None when unknown);
-    `access_hash`; and `raw`.
     """
     id: int
+    """Chat ID in the Bot API form."""
     title: str
+    """Title of a group or channel, or the full name for a private chat."""
     username: str | None
+    """Public username without the `@`, or None."""
     type: ChatType
+    """The kind of chat, as a `ChatType`."""
     is_channel: bool
+    """True for channels and supergroups, which Telegram represents as channels."""
     is_megagroup: bool
+    """True for supergroups."""
     is_gigagroup: bool
+    """True for gigagroups, supergroups converted to broadcast mode."""
     is_broadcast: bool
+    """True for broadcast channels."""
     is_community: bool
+    """True for communities."""
     members_count: int | None
+    """Number of members, or None when unknown."""
     access_hash: int
+    """Access hash Telegram needs for raw `Input*` peers. 0 if unknown."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "Chat":

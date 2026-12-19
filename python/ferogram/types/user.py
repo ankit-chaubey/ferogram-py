@@ -22,26 +22,35 @@ from ._util import _bool, _int, _str
 @dataclass
 class User:
     """A Telegram user or bot.
-
-    Fields: `id`; `first_name`; `last_name`; `username`; `phone` (None unless
-    Telegram shows it to you); `is_bot`, `is_verified`, `is_restricted`,
-    `is_scam`, `is_fake` and `is_premium`; `access_hash`; `lang_code`; and
-    `raw`.
     """
     id: int
+    """User ID."""
     first_name: str
+    """First name. Empty if there is none."""
     last_name: str
+    """Last name. Empty if there is none."""
     username: str | None
+    """Main username without the `@`, or None."""
     phone: str | None
+    """Phone number, or None when it isn't visible to this account."""
     is_bot: bool
+    """True if the user is a bot."""
     is_verified: bool
+    """True if Telegram verified the account."""
     is_restricted: bool
+    """True if the account is restricted."""
     is_scam: bool
+    """True if the account is flagged as a scam."""
     is_fake: bool
+    """True if the account is flagged as fake."""
     is_premium: bool
+    """True if the user has Telegram Premium."""
     access_hash: int
+    """Access hash Telegram needs for raw `Input*` peers. 0 if unknown."""
     lang_code: str
+    """The user's language code. Empty if unknown."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "User":

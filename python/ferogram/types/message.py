@@ -36,32 +36,43 @@ class Message:
     the client, so the helpers below work directly: `reply()`, `edit()`,
     `delete()` and so on. A `Message` built by hand has no client and raises
     `RuntimeError` when you call them.
-
-    Fields: `id`; `text` (the caption for media messages); `chat_id`;
-    `sender_id` (None when Telegram sends no sender, such as for channel
-    posts); `date` and `edit_date` as Unix timestamps; `reply_to_message_id`;
-    `forward_from_id`; `media`; `entities`; `views`; `via_bot_id`; `grouped_id`
-    (shared by the messages of an album); `out` (sent by this account);
-    `mentioned`; `silent`; `pinned`; and `raw`, the original TL dict.
     """
     id: int
+    """Message ID, unique within the chat."""
     text: str
+    """The message text, or the caption of a media message. Empty if there is none."""
     chat_id: int
+    """ID of the chat the message is in, in the Bot API form described on `Chat`."""
     sender_id: int | None
+    """ID of the sender, or None when Telegram sends none, such as for channel posts."""
     date: int
+    """When the message was sent, as a Unix timestamp."""
     edit_date: int | None
+    """When the message was last edited, as a Unix timestamp, or None if it never was."""
     reply_to_message_id: int | None
+    """ID of the message this one replies to, or None."""
     forward_from_id: int | None
+    """ID of the user or chat the message was forwarded from, or None if it isn't a forward or the origin is hidden."""
     media: Media | None
+    """The attached media as a `Photo` or `Document` (or a subclass such as `Video`), or None."""
     entities: list[MessageEntity]
+    """The formatted and special parts of the text, as `MessageEntity` objects."""
     views: int | None
+    """View count of a channel post, or None."""
     via_bot_id: int | None
+    """ID of the inline bot the message was sent through, or None."""
     grouped_id: int | None
+    """ID shared by all messages of an album, or None."""
     out: bool
+    """True if this account sent the message."""
     mentioned: bool
+    """True if the message mentions this account."""
     silent: bool
+    """True if the message was sent without a notification."""
     pinned: bool
+    """True if the message is pinned."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
     _client: Any = field(default=None, repr=False, compare=False)
 
     @classmethod

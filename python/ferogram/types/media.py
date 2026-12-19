@@ -20,20 +20,25 @@ from dataclasses import dataclass, field
 @dataclass(kw_only=True)
 class Photo:
     """A photo.
-
-    Fields: `id`, `access_hash`, `file_reference` and `dc_id`, which identify
-    the file on Telegram; `date` as a Unix timestamp; `width`, `height` and
-    `size` of the largest available version; and `raw`.
     """
     id: int
+    """Photo ID."""
     access_hash: int = 0
+    """Access hash needed to download the file."""
     file_reference: bytes = b""
+    """Token Telegram needs to download the file. It can expire."""
     date: int = 0
+    """When the photo was sent, as a Unix timestamp."""
     dc_id: int = 0
+    """The data center that stores the file."""
     width: int = 0
+    """Width in pixels of the largest available version."""
     height: int = 0
+    """Height in pixels of the largest available version."""
     size: int = 0
+    """Size in bytes of the largest available version."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
 
 @dataclass(kw_only=True)
@@ -42,67 +47,79 @@ class Document:
 
     `Video`, `Audio`, `Voice` and `Sticker` are subclasses with extra fields,
     and `Message.media` holds the most specific one.
-
-    Fields: `id`, `access_hash`, `file_reference` and `dc_id`, which identify
-    the file on Telegram; `date` as a Unix timestamp; `mime_type`; `size` in
-    bytes; `file_name` (None when Telegram has none); and `raw`.
     """
     id: int
+    """Document ID."""
     access_hash: int = 0
+    """Access hash needed to download the file."""
     file_reference: bytes = b""
+    """Token Telegram needs to download the file. It can expire."""
     date: int = 0
+    """When the file was sent, as a Unix timestamp."""
     dc_id: int = 0
+    """The data center that stores the file."""
     mime_type: str = ""
+    """MIME type of the file."""
     size: int = 0
+    """Size in bytes."""
     file_name: str | None = None
+    """File name, or None when Telegram has none."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
 
 @dataclass(kw_only=True)
 class Video(Document):
     """A video or a round video message.
 
-    Has every field of `Document`, plus `duration` in seconds, `width`,
-    `height`, `is_round` and `supports_streaming`.
+    Has every field of `Document` plus the ones below.
     """
     duration: float = 0
+    """Duration in seconds."""
     width: int = 0
+    """Width in pixels."""
     height: int = 0
+    """Height in pixels."""
     is_round: bool = False
+    """True for round video messages."""
     supports_streaming: bool = False
+    """True if the video can be played while it downloads."""
 
 
 @dataclass(kw_only=True)
 class Audio(Document):
     """A music or audio file.
 
-    Has every field of `Document`, plus `duration` in seconds and `title` and
-    `performer` (None when missing).
+    Has every field of `Document` plus the ones below.
     """
     duration: int = 0
+    """Duration in seconds."""
     title: str | None = None
+    """Track title, or None."""
     performer: str | None = None
+    """Artist, or None."""
 
 
 @dataclass(kw_only=True)
 class Voice(Document):
     """A voice message.
 
-    Has every field of `Document`, plus `duration` in seconds and `waveform`
-    (bytes, or None).
+    Has every field of `Document` plus the ones below.
     """
     duration: int = 0
+    """Duration in seconds."""
     waveform: bytes | None = None
+    """Waveform data shown in the voice bubble, or None."""
 
 
 @dataclass(kw_only=True)
 class Sticker(Document):
     """A sticker.
 
-    Has every field of `Document`, plus `emoji`, the emoji the sticker stands
-    for.
+    Has every field of `Document` plus the ones below.
     """
     emoji: str = ""
+    """The emoji the sticker stands for."""
 
 
 Media = Photo | Document
