@@ -22,17 +22,19 @@ from .base import Update
 
 @dataclass
 class ShippingAddress:
-    """A shipping address, as in `ShippingQuery.shipping_address`.
-
-    Fields: `street_line1`, `street_line2`, `city`, `state`, `country_iso2`
-    and `post_code`.
-    """
+    """A shipping address, as in `ShippingQuery.shipping_address`."""
     street_line1: str
+    """First line of the street address."""
     street_line2: str
+    """Second line of the street address."""
     city: str
+    """City."""
     state: str
+    """State, if applicable."""
     country_iso2: str
+    """Two-letter ISO 3166-1 country code."""
     post_code: str
+    """Postal code."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "ShippingAddress":
@@ -46,14 +48,15 @@ class ShippingAddress:
 class ShippingQuery(Update):
     """A user entered a shipping address for an invoice with flexible prices.
     Delivered to `on_shipping_query()` handlers.
-
-    Fields: `query_id`; `user_id`; `payload` (the bytes you set on the
-    invoice); `shipping_address` (a `ShippingAddress`); and `raw`.
     """
     query_id: int
+    """ID of the query."""
     user_id: int
+    """ID of the user who is paying."""
     payload: bytes
+    """The bytes you set on the invoice."""
     shipping_address: ShippingAddress
+    """The address the user entered, as a `ShippingAddress`."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "ShippingQuery":
@@ -74,16 +77,17 @@ class ShippingQuery(Update):
 class PreCheckoutQuery(Update):
     """A user is about to pay an invoice and Telegram is waiting for the bot to
     confirm. Delivered to `on_pre_checkout_query()` handlers.
-
-    Fields: `query_id`; `user_id`; `currency`; `total_amount` (in the smallest
-    unit of the currency); `payload` (the bytes you set on the invoice); and
-    `raw`.
     """
     query_id: int
+    """ID of the query."""
     user_id: int
+    """ID of the user who is paying."""
     currency: str
+    """Currency of the payment."""
     total_amount: int
+    """Total price in the smallest unit of the currency."""
     payload: bytes
+    """The bytes you set on the invoice."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "PreCheckoutQuery":

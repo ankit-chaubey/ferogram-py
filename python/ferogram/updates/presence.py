@@ -40,10 +40,6 @@ _ACTIONS = {
 class UserStatus(Update):
     """The online status of a user changed. Delivered to `on_user_status()`
     handlers.
-
-    Fields: `user_id`; `status` (a `UserStatus.Status`); `until` (a Unix
-    timestamp: when an online status expires, or when the user was last
-    online; None for the other statuses); and `raw`.
     """
     class Status(StrEnum):
         """The status of a user: `ONLINE`, `OFFLINE`, `RECENTLY`, `LAST_WEEK`,
@@ -57,8 +53,11 @@ class UserStatus(Update):
         EMPTY = "empty"
 
     user_id: int
+    """ID of the user."""
     status: Status
+    """The status, as a `UserStatus.Status`."""
     until: int | None
+    """A Unix timestamp. When an online status expires, or when the user was last online. None for the other statuses."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "UserStatus":
@@ -88,13 +87,13 @@ class UserStatus(Update):
 class ChatActionUpdate(Update):
     """Someone started or stopped an action such as typing. Delivered to
     `on_chat_action()` handlers.
-
-    Fields: `chat_id`; `user_id`; `action` (a `ChatAction`, or None for
-    actions this library doesn't map); and `raw`.
     """
     chat_id: int | None
+    """ID of the chat, or None when unknown."""
     user_id: int | None
+    """ID of the user who is acting, or None."""
     action: ChatAction | None
+    """The action as a `ChatAction`, or None for actions this library doesn't map."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "ChatActionUpdate":
@@ -114,13 +113,13 @@ class ChatActionUpdate(Update):
 class BotStopped(Update):
     """A user blocked or unblocked the bot. Delivered to `on_bot_stopped()`
     handlers.
-
-    Fields: `user_id`; `date`; `stopped` (True when the bot was blocked); and
-    `raw`.
     """
     user_id: int
+    """ID of the user."""
     date: int
+    """When it happened, as a Unix timestamp."""
     stopped: bool
+    """True when the user blocked the bot, False when they unblocked it."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "BotStopped":

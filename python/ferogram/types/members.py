@@ -85,17 +85,19 @@ class ChatMember:
 
 @dataclass
 class InviteLinkMember:
-    """A user who joined, or asked to join, through an invite link.
-
-    Fields: `user_id`; `date`; `approved`; `requested`; `via_chatlist`; and
-    `raw`.
-    """
+    """A user who joined, or asked to join, through an invite link."""
     user_id: int
+    """ID of the user."""
     date: int
+    """When the user joined or asked to join, as a Unix timestamp."""
     approved: bool
+    """True if a join request was approved."""
     requested: bool
+    """True if the user joined by request."""
     via_chatlist: bool
+    """True if the user joined through a chat folder invite."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "InviteLinkMember":
@@ -111,13 +113,13 @@ class InviteLinkMember:
 
 @dataclass
 class ReadParticipant:
-    """A user who read a message, and when.
-
-    Fields: `user_id`; `date` as a Unix timestamp; and `raw`.
-    """
+    """A user who read a message, and when."""
     user_id: int
+    """ID of the user who read the message."""
     date: int
+    """When it was read, as a Unix timestamp."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "ReadParticipant":
@@ -126,16 +128,17 @@ class ReadParticipant:
 
 @dataclass
 class AdminLogEvent:
-    """An entry of a channel's admin log.
-
-    Fields: `id`; `date`; `user_id` (the admin who acted); `action` (the raw
-    TL dict describing what they did); and `raw`.
-    """
+    """An entry of a channel's admin log."""
     id: int
+    """Event ID."""
     date: int
+    """When it happened, as a Unix timestamp."""
     user_id: int
+    """ID of the admin who acted."""
     action: dict
+    """The raw TL dict describing what they did."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "AdminLogEvent":

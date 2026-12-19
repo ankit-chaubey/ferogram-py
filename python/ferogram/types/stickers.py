@@ -21,21 +21,25 @@ from ._util import _bool, _int, _str
 
 @dataclass
 class StickerSetInfo:
-    """Basic details of a sticker set.
-
-    Fields: `id`; `access_hash`; `title`; `short_name` (the name used in
-    sticker set links); `count` (the number of stickers); `animated`;
-    `videos`; `emojis` (True for custom emoji sets); and `raw`.
-    """
+    """Basic details of a sticker set."""
     id: int
+    """Sticker set ID."""
     access_hash: int
+    """Access hash needed to use the set."""
     title: str
+    """Title of the set."""
     short_name: str
+    """The name used in sticker set links."""
     count: int
+    """Number of stickers in the set."""
     animated: bool
+    """True if the stickers are animated."""
     videos: bool
+    """True if the stickers are videos."""
     emojis: bool
+    """True for custom emoji sets."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "StickerSetInfo":

@@ -21,27 +21,33 @@ from ._util import _bool, _int, _str
 
 @dataclass
 class Authorization:
-    """A logged-in session of the account, as listed by `get_authorizations()`.
-
-    Fields: `hash` (the session identifier); `device_model`, `platform`,
-    `system_version`, `api_id` and `app_name` (the app that owns the session);
-    `date_created` and `date_active` as Unix timestamps; `ip`, `country` and
-    `region` (where it was last used); `current` (True for the session making
-    the request); and `raw`, the original TL dict.
-    """
+    """A logged-in session of the account, as listed by `get_authorizations()`."""
     hash: int
+    """Identifier of the session."""
     device_model: str
+    """Device model of the app that owns the session."""
     platform: str
+    """Platform of the app."""
     system_version: str
+    """Operating system version."""
     api_id: int
+    """API ID of the app."""
     app_name: str
+    """Name of the app."""
     date_created: int
+    """When the session was created, as a Unix timestamp."""
     date_active: int
+    """When the session was last used, as a Unix timestamp."""
     ip: str
+    """IP address the session was last used from."""
     country: str
+    """Country it was last used from."""
     region: str
+    """Region it was last used from."""
     current: bool
+    """True for the session that makes this request."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "Authorization":
@@ -67,16 +73,17 @@ class Authorization:
 
 @dataclass
 class BotInfo:
-    """The profile texts of a bot, as returned by `get_bot_info()`.
-
-    Fields: `name`; `about` (the short bio); `description` (shown in an empty
-    chat with the bot); `commands` (a list of command dicts); and `raw`.
-    """
+    """The profile texts of a bot, as returned by `get_bot_info()`."""
     name: str
+    """Name of the bot."""
     about: str
+    """The short bio."""
     description: str
+    """Text shown in an empty chat with the bot."""
     commands: list[dict]
+    """The bot's commands, as a list of command dicts."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "BotInfo":
@@ -91,15 +98,15 @@ class BotInfo:
 
 @dataclass
 class NotifySettings:
-    """Notification settings for a peer, as returned by `get_notify_settings()`.
-
-    Fields: `mute_until` (a Unix timestamp, 0 when not muted); `silent`;
-    `show_previews` (None when the peer uses the account default); and `raw`.
-    """
+    """Notification settings for a peer, as returned by `get_notify_settings()`."""
     mute_until: int
+    """Unix timestamp until which notifications are muted. 0 when not muted."""
     silent: bool
+    """True if notifications arrive without sound."""
     show_previews: bool | None
+    """Whether message previews are shown. None when the peer uses the account default."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "NotifySettings":

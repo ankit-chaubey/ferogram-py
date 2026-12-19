@@ -25,11 +25,11 @@ class InlineMessageId:
     These messages have no regular chat and message ID, so they are edited
     with `edit_inline_message()`. You get one from
     `CallbackQuery.inline_message_id` or `InlineSend.inline_message_id`.
-
-    Fields: `dc_id` and `id_bytes`.
     """
     dc_id: int
+    """The data center that holds the message."""
     id_bytes: bytes
+    """The packed message identifier."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "InlineMessageId":
@@ -47,17 +47,21 @@ class InlineMessageId:
 class InlineArticle:
     """An article result for `answer_inline_query()`. Picking it sends
     `message_text`.
-
-    Fields: `id` (your own unique ID for the result); `title`; `message_text`;
-    and the optional `description`, `url`, `thumb_url` and `reply_markup`.
     """
     id: str
+    """Your own unique ID for the result."""
     title: str
+    """Title of the result."""
     message_text: str
+    """Text of the message sent when the user picks the result."""
     description: str | None = None
+    """Short description shown under the title, or None."""
     url: str | None = None
+    """URL attached to the result, or None."""
     thumb_url: str | None = None
+    """URL of a thumbnail, or None."""
     reply_markup: object = None
+    """Keyboard attached to the sent message, or None."""
 
     def _to_tuple(self) -> tuple:
         return ("article", self.id, self.title, self.message_text,
@@ -67,23 +71,27 @@ class InlineArticle:
 
 @dataclass
 class InlinePhoto:
-    """A photo result for `answer_inline_query()`.
-
-    Fields: `id` (your own unique ID for the result); `title`; `message_text`;
-    `photo_url`; `photo_width` and `photo_height`; and the optional
-    `description`, `thumb_url`, `mime_type` (`image/jpeg` by default) and
-    `reply_markup`.
-    """
+    """A photo result for `answer_inline_query()`."""
     id: str
+    """Your own unique ID for the result."""
     title: str
+    """Title of the result."""
     message_text: str
+    """Text of the message sent when the user picks the result."""
     photo_url: str
+    """URL of the photo."""
     photo_width: int = 0
+    """Width of the photo in pixels."""
     photo_height: int = 0
+    """Height of the photo in pixels."""
     description: str | None = None
+    """Short description, or None."""
     thumb_url: str | None = None
+    """URL of a thumbnail, or None."""
     mime_type: str = "image/jpeg"
+    """MIME type of the photo. `image/jpeg` by default."""
     reply_markup: object = None
+    """Keyboard attached to the sent message, or None."""
 
     def _to_tuple(self) -> tuple:
         return ("photo", self.id, self.title, self.message_text,
@@ -94,20 +102,23 @@ class InlinePhoto:
 
 @dataclass
 class InlineDocument:
-    """A document result for `answer_inline_query()`.
-
-    Fields: `id` (your own unique ID for the result); `title`; `message_text`;
-    `document_url`; `mime_type`; and the optional `description`, `thumb_url`
-    and `reply_markup`.
-    """
+    """A document result for `answer_inline_query()`."""
     id: str
+    """Your own unique ID for the result."""
     title: str
+    """Title of the result."""
     message_text: str
+    """Text of the message sent when the user picks the result."""
     document_url: str
+    """URL of the file."""
     mime_type: str
+    """MIME type of the file."""
     description: str | None = None
+    """Short description, or None."""
     thumb_url: str | None = None
+    """URL of a thumbnail, or None."""
     reply_markup: object = None
+    """Keyboard attached to the sent message, or None."""
 
     def _to_tuple(self) -> tuple:
         return ("document", self.id, self.title, self.message_text,

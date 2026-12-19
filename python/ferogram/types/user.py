@@ -82,18 +82,21 @@ class User:
 
 @dataclass
 class UserFull:
-    """The extended profile of a user, as returned by `get_user_full()`.
-
-    Fields: `id`; `about`; `common_chats_count`; `blocked`;
-    `phone_calls_available`; `video_calls_available`; and `raw`.
-    """
+    """The extended profile of a user, as returned by `get_user_full()`."""
     id: int
+    """User ID."""
     about: str
+    """The user's bio."""
     common_chats_count: int
+    """Number of chats you share with the user."""
     blocked: bool
+    """True if you blocked the user."""
     phone_calls_available: bool
+    """True if the user accepts phone calls."""
     video_calls_available: bool
+    """True if the user accepts video calls."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "UserFull":

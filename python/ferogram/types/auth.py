@@ -60,19 +60,21 @@ class SentCode:
 
     Returned by `request_login_code()` and `resend_code()`, and passed to
     `sign_in()`.
-
-    Fields: `phone_number`; `phone_code_hash`; `type` (a `SentCodeType`);
-    `next_type` (how a resend would be delivered, or None); `timeout` (seconds
-    until a resend is allowed, or None); `authorized` (True when Telegram
-    signed you in without a code); and `raw`.
     """
     phone_number: str
+    """The phone number the code was sent to."""
     phone_code_hash: str
+    """Hash to pass to `sign_in()` together with the code."""
     type: SentCodeType
+    """How the code was delivered, as a `SentCodeType`."""
     next_type: SentCodeType | None
+    """How a resend would be delivered, or None."""
     timeout: int | None
+    """Seconds until a resend is allowed, or None."""
     authorized: bool
+    """True when Telegram signed you in without needing a code."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict, phone: str = "") -> "SentCode":
@@ -91,13 +93,13 @@ class SentCode:
 class PasswordInfo:
     """Details of the two-step verification password, returned by `sign_in()`
     when the account has one.
-
-    Fields: `hint`; `has_recovery` (True if a recovery email is set); and
-    `raw`.
     """
     hint: str
+    """The hint set for the two-step verification password."""
     has_recovery: bool
+    """True if a recovery email is set."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "PasswordInfo":

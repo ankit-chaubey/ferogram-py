@@ -37,6 +37,7 @@ class Update:
     `RuntimeError` when you call them.
     """
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
     _client: Any = field(default=None, repr=False, compare=False)
 
     def _require_client(self) -> Any:
@@ -56,10 +57,9 @@ class Update:
 class RawUpdate(Update):
     """An update that has no class of its own, delivered to `on_raw_update()`
     handlers.
-
-    Fields: `type` (the TL constructor name of the update) and `raw`.
     """
     type: str
+    """The TL constructor name of the update."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "RawUpdate":

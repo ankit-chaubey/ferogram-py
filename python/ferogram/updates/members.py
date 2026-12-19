@@ -30,12 +30,6 @@ def _member(d: object) -> ChatMember | None:
 class ParticipantUpdate(Update):
     """A member of a channel or supergroup joined, left, was promoted, was banned
     or otherwise changed. Delivered to `on_participant_update()` handlers.
-
-    Fields: `chat_id` (None when unknown); `actor_id` (who made the change);
-    `user_id` (who it affected); `date`; `action` (a
-    `ParticipantUpdate.Action`); `old_member` and `new_member` (a
-    `ChatMember`, or None); `invite_link` (the link used to join, if any);
-    `via_chatlist`; and `raw`.
     """
     class Action(StrEnum):
         """What happened to the member: `JOINED`, `LEFT`, `PROMOTED`, `BANNED` or
@@ -48,14 +42,23 @@ class ParticipantUpdate(Update):
         UPDATED = "updated"
 
     chat_id: int | None
+    """ID of the chat, or None when unknown."""
     actor_id: int
+    """ID of the user who made the change."""
     user_id: int
+    """ID of the user it affected."""
     date: int
+    """When it happened, as a Unix timestamp."""
     action: Action
+    """What happened, as a `ParticipantUpdate.Action`."""
     old_member: ChatMember | None
+    """The membership before the change as a `ChatMember`, or None."""
     new_member: ChatMember | None
+    """The membership after the change as a `ChatMember`, or None."""
     invite_link: str | None
+    """The invite link used to join, or None."""
     via_chatlist: bool
+    """True if the user joined through a chat folder invite."""
 
     @classmethod
     def _action(cls, prev: object, new: object) -> "ParticipantUpdate.Action":
@@ -97,12 +100,13 @@ class ParticipantUpdate(Update):
 class JoinRequest(Update):
     """A user asked to join a chat that needs approval. Delivered to
     `on_join_request()` handlers.
-
-    Fields: `chat_id`; `user_id`; `date`; and `raw`.
     """
     chat_id: int | None
+    """ID of the chat, or None when unknown."""
     user_id: int
+    """ID of the user asking to join."""
     date: int
+    """When the request was made, as a Unix timestamp."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "JoinRequest":
@@ -121,19 +125,21 @@ class JoinRequest(Update):
 
 @dataclass
 class ChatBoost(Update):
-    """A chat received a boost. Delivered to `on_chat_boost()` handlers.
-
-    Fields: `chat_id`; `user_id` (the booster, or None); `date`; `expires` (a
-    Unix timestamp); `multiplier` (the number of boosts); `is_gift`;
-    `is_giveaway`; and `raw`.
-    """
+    """A chat received a boost. Delivered to `on_chat_boost()` handlers."""
     chat_id: int
+    """ID of the boosted chat."""
     user_id: int | None
+    """ID of the booster, or None."""
     date: int
+    """When the boost was made, as a Unix timestamp."""
     expires: int
+    """When the boost expires, as a Unix timestamp."""
     multiplier: int
+    """Number of boosts it counts for."""
     is_gift: bool
+    """True if the boost came from a gift."""
     is_giveaway: bool
+    """True if the boost came from a giveaway."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "ChatBoost":

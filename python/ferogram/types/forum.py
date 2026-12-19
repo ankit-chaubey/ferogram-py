@@ -21,22 +21,27 @@ from ._util import _bool, _int, _str
 
 @dataclass
 class ForumTopic:
-    """A topic of a forum supergroup, as returned by `get_forum_topics()`.
-
-    Fields: `id`; `title`; `icon_color`; `icon_emoji_id` (a custom emoji ID,
-    or None); `top_message`; `unread_count`; `closed`, `pinned` and `hidden`;
-    and `raw`.
-    """
+    """A topic of a forum supergroup, as returned by `get_forum_topics()`."""
     id: int
+    """Topic ID."""
     title: str
+    """Title of the topic."""
     icon_color: int
+    """Color of the topic icon as an RGB integer."""
     icon_emoji_id: int | None
+    """ID of the custom emoji used as the icon, or None."""
     top_message: int
+    """ID of the latest message in the topic."""
     unread_count: int
+    """Number of unread messages."""
     closed: bool
+    """True if the topic is closed."""
     pinned: bool
+    """True if the topic is pinned."""
     hidden: bool
+    """True if the topic is hidden."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "ForumTopic":

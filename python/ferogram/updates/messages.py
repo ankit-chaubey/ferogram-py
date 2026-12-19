@@ -49,13 +49,11 @@ class EditedMessage(_MessageUpdate):
 
 @dataclass
 class MessageDeletion(Update):
-    """Messages were deleted. Delivered to `on_message_deleted()` handlers.
-
-    Fields: `message_ids`; `chat_id` (None when Telegram doesn't say which
-    chat, as with private chats and basic groups); and `raw`.
-    """
+    """Messages were deleted. Delivered to `on_message_deleted()` handlers."""
     message_ids: list[int]
+    """IDs of the deleted messages."""
     chat_id: int | None
+    """ID of the chat, or None when Telegram doesn't say which one, as with private chats and basic groups."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "MessageDeletion":
@@ -78,17 +76,19 @@ def _emoji(reaction: object) -> str:
 class MessageReaction(Update):
     """The reactions on a message changed. Delivered to `on_message_reaction()`
     handlers.
-
-    Fields: `chat_id`; `message_id`; `actor_id` (who reacted, or None);
-    `old_reactions` and `new_reactions` (lists of emoji strings, with custom
-    emoji written as `custom:<id>`); `date`; and `raw`.
     """
     chat_id: int
+    """ID of the chat."""
     message_id: int
+    """ID of the message."""
     actor_id: int | None
+    """ID of who reacted, or None."""
     old_reactions: list[str]
+    """The reactions before the change, as emoji strings. Custom emoji are written as `custom:<id>`."""
     new_reactions: list[str]
+    """The reactions after the change, in the same form."""
     date: int
+    """When it happened, as a Unix timestamp."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "MessageReaction":
@@ -114,14 +114,13 @@ class MessageReaction(Update):
 
 @dataclass
 class PollVote(Update):
-    """A user voted in a poll. Delivered to `on_poll_vote()` handlers.
-
-    Fields: `poll_id`; `user_id` (the voter, or None); `options` (the
-    identifier bytes of the chosen options); and `raw`.
-    """
+    """A user voted in a poll. Delivered to `on_poll_vote()` handlers."""
     poll_id: int
+    """ID of the poll."""
     user_id: int | None
+    """ID of the voter, or None."""
     options: list[bytes]
+    """Identifier bytes of the options the voter chose."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "PollVote":

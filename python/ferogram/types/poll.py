@@ -19,29 +19,28 @@ from dataclasses import dataclass, field
 
 @dataclass
 class PollAnswer:
-    """The result of one poll option.
-
-    Fields: `option` (the identifier bytes of the option, as in
-    `PollVote.options`); `voters`; `chosen` (True if this account voted for
-    it); and `correct` (True for the right answer in a quiz).
-    """
+    """The result of one poll option."""
     option: bytes
+    """Identifier bytes of the option, as in `PollVote.options`."""
     voters: int
+    """Number of votes for the option."""
     chosen: bool
+    """True if this account voted for it."""
     correct: bool
+    """True for the right answer in a quiz."""
 
 
 @dataclass
 class PollResults:
-    """The current results of a poll, as returned by `get_poll_results()`.
-
-    Fields: `poll_id`; `total_voters`; `answers` (a list of `PollAnswer`); and
-    `raw`.
-    """
+    """The current results of a poll, as returned by `get_poll_results()`."""
     poll_id: int
+    """ID of the poll."""
     total_voters: int
+    """Total number of voters."""
     answers: list[PollAnswer]
+    """The options with their vote counts, as `PollAnswer` objects."""
     raw: dict = field(default_factory=dict, repr=False)
+    """The original TL dict."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "PollResults | None":

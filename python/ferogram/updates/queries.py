@@ -170,14 +170,15 @@ class InlineSend(Update):
 
     Telegram only sends these when inline feedback is enabled for the bot in
     BotFather.
-
-    Fields: `query_id`; `sender_id`; `result_id` (the ID you gave the result);
-    `inline_message_id` (an `InlineMessageId`, or None); and `raw`.
     """
     query_id: str
+    """ID of the inline query."""
     sender_id: int
+    """ID of the user who picked the result."""
     result_id: str
+    """The ID you gave the result."""
     inline_message_id: InlineMessageId | None
+    """An `InlineMessageId` for the sent message, or None."""
 
     @classmethod
     def from_tl(cls, d: dict) -> "InlineSend":
