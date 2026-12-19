@@ -121,3 +121,25 @@ Flood waits
 and ``FLOOD_TEST_PHONE_WAIT``. Waits up to the client's
 ``flood_sleep_threshold`` are slept through for you, so you only see the longer
 ones. Use ``retry_flood()`` to retry a call after the wait.
+
+In handlers
+-----------
+
+An exception that escapes a handler is logged and the client keeps running, so
+one failing call does not stop your bot. Catch the errors you expect close to the
+call. Messaging users is the usual place for them:
+
+.. code-block:: python
+
+   from ferogram import errors, retry_flood
+
+   async def notify(app, user_id, text):
+       try:
+           await retry_flood(lambda: app.send_message(user_id, text))
+       except errors.UserIsBlocked:
+           pass  # the user blocked the bot
+       except errors.PeerIdInvalid:
+           pass  # the account has never seen this user
+
+Raw calls through ``app.raw`` and ``app.invoke()`` raise the same errors, see
+:doc:`raw`.

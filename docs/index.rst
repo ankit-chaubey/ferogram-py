@@ -40,6 +40,24 @@ Where to start
 
       API credentials, login, sessions and session strings.
 
+   .. grid-item-card:: Handlers and filters
+      :link: handlers
+      :link-type: doc
+
+      Register handlers, combine filters and control which handler runs.
+
+   .. grid-item-card:: Keyboards and callbacks
+      :link: keyboards
+      :link-type: doc
+
+      Inline and reply keyboards, button presses and pagination.
+
+   .. grid-item-card:: Examples
+      :link: examples
+      :link-type: doc
+
+      Runnable scripts for bots, groups and user accounts.
+
    .. grid-item-card:: Client
       :link: client
       :link-type: doc
@@ -89,6 +107,9 @@ Where to start
 
    getting-started
    accounts
+   handlers
+   keyboards
+   examples
 
 .. toctree::
    :maxdepth: 2
