@@ -16,14 +16,27 @@
 
 from __future__ import annotations
 
+import re
+import time
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from ..types import Chat, User
 from .peer_cache import PeerCache
 
 
+_LINK = re.compile(r"^(?:https?://)?(?:www\.)?(?:t|telegram)\.me/(.+)$", re.IGNORECASE)
+_PHONE = re.compile(r"^\+?[\d\s().-]{5,}$")
+_USERNAME_TTL = 600.0
+_CHANNEL_ID_BASE = 1_000_000_000_000
+
+
 async def resolve_peer(client: Any, peer: Any) -> dict:
-    """Convert any peer representation to a TL InputPeer dict."""
+    """Convert any peer representation to a TL InputPeer dict.
+
+    Besides IDs and objects, a string can be `"me"`, a username (`"@name"`), a
+    `t.me` link to a chat or message, a `tg://resolve` link or a phone number.
+    """
     if isinstance(peer, dict):
         return peer
     if hasattr(peer, "to_dict"):
@@ -38,15 +51,65 @@ async def resolve_peer(client: Any, peer: Any) -> dict:
         return await _resolve_int_peer(client, peer)
     raise ValueError(
         f"Cannot resolve peer {peer!r}. "
-        "Pass a username '@name', 'me', an integer ID, or a typed TL object."
+        "Pass a username '@name', a t.me link, a phone number, 'me', an integer ID, or a typed TL object."
     )
 
 
 async def _resolve_str_peer(client: Any, peer: str) -> dict:
-    uname = peer.lstrip("@")
+    text = peer.strip()
+    if text.lower().startswith("tg://"):
+        return await _resolve_tg_link(client, text)
+    link = _LINK.match(text)
+    if link:
+        return await _resolve_t_me_path(client, link.group(1))
+    if _PHONE.match(text):
+        phone = re.sub(r"\D", "", text)
+        result = await client._rpc({"_": "contacts.resolvePhone", "phone": phone})
+        return _input_peer_from_resolved(client, result, f"phone number {peer!r}")
+    uname = text.lstrip("@")
     if "/" in uname:
         uname = uname.rstrip("/").split("/")[-1]
+    return await _resolve_username(client, uname)
+
+
+async def _resolve_tg_link(client: Any, link: str) -> dict:
+    url = urlparse(link)
+    query = parse_qs(url.query)
+    if url.netloc == "resolve" and query.get("domain"):
+        return await _resolve_username(client, query["domain"][0])
+    if url.netloc == "user" and query.get("id", [""])[0].isdigit():
+        return await _resolve_int_peer(client, int(query["id"][0]))
+    raise ValueError(f"Cannot resolve peer {link!r}. Only tg://resolve and tg://user links are supported.")
+
+
+async def _resolve_t_me_path(client: Any, path: str) -> dict:
+    parts = path.split("?")[0].split("#")[0].strip("/").split("/")
+    first = parts[0]
+    if first.startswith("+") or first.lower() == "joinchat":
+        raise ValueError("An invite link does not name a chat you can address yet. Use join_invite_link() first.")
+    if first == "c" and len(parts) > 1 and parts[1].isdigit():
+        return await _resolve_int_peer(client, -(_CHANNEL_ID_BASE + int(parts[1])))
+    if first == "s" and len(parts) > 1:
+        first = parts[1]
+    return await _resolve_username(client, first.lstrip("@"))
+
+
+async def _resolve_username(client: Any, uname: str) -> dict:
+    """Resolve a username, remembering the answer for a few minutes."""
+    key = uname.lower()
+    cache = getattr(client, "_username_cache", None)
+    if cache is None:
+        cache = client._username_cache = {}
+    hit = cache.get(key)
+    if hit and hit[0] > time.monotonic():
+        return hit[1]
     result = await client._rpc({"_": "contacts.resolveUsername", "username": uname})
+    found = _input_peer_from_resolved(client, result, f"username {uname!r}")
+    cache[key] = (time.monotonic() + _USERNAME_TTL, found)
+    return found
+
+
+def _input_peer_from_resolved(client: Any, result: Any, what: str) -> dict:
     found_peer = result.get("peer", {}) if isinstance(result, dict) else {}
     t = found_peer.get("_", "")
     if t == "peerUser":
@@ -72,7 +135,7 @@ async def _resolve_str_peer(client: Any, peer: str) -> dict:
         return {"_": "inputPeerChannel", "channel_id": cid, "access_hash": 0}
     if t == "peerChat":
         return {"_": "inputPeerChat", "chat_id": found_peer.get("chat_id", 0)}
-    raise ValueError(f"Could not resolve username {peer!r}")
+    raise ValueError(f"Could not resolve {what}")
 
 
 async def _resolve_int_peer(client: Any, peer_id: int) -> dict:

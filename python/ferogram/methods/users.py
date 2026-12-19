@@ -17,6 +17,9 @@
 
 from __future__ import annotations
 
+import asyncio
+from typing import Any, overload
+
 from ..types import Chat as _Chat
 from ..types import (
     NotifySettings,
@@ -193,6 +196,30 @@ class UserMethods:
     async def resolve(self, peer: Peer) -> dict:
         """Return the raw InputPeer dict for a peer, for use with `client.raw`."""
         return await self._resolve_peer(peer)
+
+    @overload
+    async def get_entity(self, peer: list[Peer] | tuple[Peer, ...]) -> list[_User | _Chat | None]: ...
+
+    @overload
+    async def get_entity(self, peer: Peer) -> _User | _Chat | None: ...
+
+    async def get_entity(self, peer: Any):
+        """Fetch a user, group or channel and return it as a `User` or a `Chat`.
+
+        `peer` is anything the other methods accept: a username, a `t.me` link, a
+        phone number, `"me"`, an ID or an object. Pass a list to fetch several at
+        once and get a list back in the same order. Returns None for a peer
+        Telegram has no data for.
+        """
+        if isinstance(peer, (list, tuple)):
+            return list(await asyncio.gather(*(self.get_entity(p) for p in peer)))
+        input_peer = await self._resolve_peer(peer)
+        kind = input_peer.get("_", "")
+        if kind == "inputPeerSelf":
+            return await self.get_me()
+        if kind == "inputPeerUser":
+            return await self.get_user(input_peer["user_id"])
+        return await self.get_chat(input_peer)
 
     async def warm_peer_cache_from_dialogs(self) -> None:
         """Load up to 500 dialogs to fill the peer cache.
