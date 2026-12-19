@@ -3,6 +3,12 @@ pytest.importorskip("cryptography")
 import asyncio, hashlib, os, struct
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import support
+if os.environ.get("FEROGRAM_TEST_STUB") or not support._extension_built():
+    pytest.skip("needs the compiled extension", allow_module_level=True)
+
 import ferogram._ferogram as native
 from ferogram.raw import tl as _tl
 from ferogram.raw.generated._tl_schema import _SCHEMA
