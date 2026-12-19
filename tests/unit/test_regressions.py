@@ -635,3 +635,21 @@ def test_invoke_follows_dc_migration():
     result = run(c.invoke(functions.help.GetConfig()))
     assert moved == [2] and conn.calls == 2
     assert result["_"] == "messages.affectedMessages"
+
+
+def test_delete_messages_without_peer_warns():
+    c = make_client()
+    sent = []
+
+    async def rpc(obj, *a, **k):
+        sent.append(obj)
+
+    c._rpc = rpc
+    with pytest.warns(FutureWarning, match="peer"):
+        run(c.delete_message(5))
+    assert sent and sent[0]["_"] == "messages.deleteMessages"
+
+
+def test_resilient_connect_is_deprecated():
+    with pytest.warns(DeprecationWarning, match="resilient_connect"):
+        Client("t", api_id=1, api_hash="a", resilient_connect=True)

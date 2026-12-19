@@ -28,7 +28,7 @@ async def main():
         await app.edit_message("me", message.id, "edited message")
         await app.send_message("me", "<b>bold</b> and <i>italic</i>", parse_mode=ParseMode.HTML)
         await app.send_message("me", "**bold** and _italic_", parse_mode=ParseMode.MARKDOWN)
-        await app.delete_message(message.id)
+        await app.delete_message(message.id, peer="me")
 
         for dialog in await app.get_dialogs(limit=5):
             print(f"{dialog.title!r} unread={dialog.unread_count}")

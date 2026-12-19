@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import warnings
 from typing import Any
 
 from .._ferogram import (
@@ -122,7 +123,7 @@ class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, Enti
     connects to an explicit address. `dc_id` picks the DC for the first connect
     (0 means automatic), `test_mode` uses Telegram's test servers,
     `allow_ipv6` permits IPv6, and `pfs` enables perfect forward secrecy.
-    `resilient_connect` is accepted but currently unused.
+    `resilient_connect` is deprecated and has no effect.
 
     Updates:
 
@@ -229,6 +230,11 @@ class Client(HandlerMixin, DispatchMixin, UpdateLoopMixin, ConnectionMixin, Enti
             self.transport    = derived["transport"]
             self.proxy_secret = derived["proxy_secret"]
             self.domain       = derived["domain"]
+        if resilient_connect:
+            warnings.warn(
+                "resilient_connect has no effect and will be removed",
+                DeprecationWarning, stacklevel=2,
+            )
         self.resilient_connect        = resilient_connect
         self.catch_up                 = catch_up
         self.pfs                      = pfs

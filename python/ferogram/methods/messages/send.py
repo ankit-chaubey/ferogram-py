@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import Any
 
 from ..._internal import _markup_to_dict
@@ -128,13 +129,21 @@ class MessageSendMethods:
 
         Pass `peer` for messages in channels and supergroups. Without `peer` the IDs
         are treated as private chat or basic group message IDs, which are shared
-        across all such chats. `revoke=True` (default) deletes the message for
+        across all such chats, so a channel message ID can match an unrelated private
+        message. Calling without `peer` warns and will stop being allowed.
+        `revoke=True` (default) deletes the message for
         everyone where Telegram allows it, and `revoke=False` removes it only for
         you. Channel and supergroup messages are always deleted for everyone.
         """
         if peer is not None:
             await self.delete_messages_in(peer, message_ids, revoke)
             return
+        warnings.warn(
+            "delete_messages without peer treats the IDs as private chat or basic group "
+            "message IDs and can delete the wrong message. Pass peer=, which will "
+            "become required.",
+            FutureWarning, stacklevel=3,
+        )
         await self._rpc({
             "_": "messages.deleteMessages",
             "id": message_ids,

@@ -3,6 +3,10 @@
 ### Fixed
 - `invoke()`, `app(request)` and `app.raw.*` raise typed `RpcError` subclasses and follow data center migrations. They used to raise a plain `RuntimeError` and skip the migration retry.
 
+### Deprecated
+- `resilient_connect` on `Client` has no effect and warns with `DeprecationWarning`. It will be removed.
+- `delete_message()` and `delete_messages()` without `peer` warn with `FutureWarning`. The IDs are then read as private chat or basic group message IDs, so a channel message ID can delete an unrelated message. `peer` will become required.
+
 ## 0.5.7 (18-12-2026)
 
 ### Removed
