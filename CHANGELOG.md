@@ -1,4 +1,4 @@
-## Unreleased
+## 0.5.8 (19-12-2026)
 
 ### Fixed
 - Plain raw names that exist in several namespaces, such as `raw.functions.CheckUsername`, raise `AttributeError` and list the namespaces. They used to silently pick one. For types the plain name now means the type without a namespace, so `raw.types.Photo` is the ordinary `Photo` and no longer `photos.Photo`.
