@@ -728,17 +728,28 @@ def write_namespace_pkg(
             body.append(render_class(c))
         mod_file.write_text("\n".join(body))
 
-    flat: dict[str, str] = {}
+    where: dict[str, list[str]] = defaultdict(list)
     for ns in sorted(grouped):
         for c in grouped[ns]:
-            flat[py_class(c.name)] = ns
+            where[py_class(c.name)].append(ns)
+    # A flat name is only safe when it points at one class. A name that also
+    # exists without a namespace means that one. Anything else is ambiguous.
+    flat: dict[str, str] = {}
+    ambiguous: dict[str, tuple[str, ...]] = {}
+    for name, nss in where.items():
+        if len(nss) == 1:
+            flat[name] = nss[0]
+        elif "_base" in nss:
+            flat[name] = "_base"
+        else:
+            ambiguous[name] = tuple(nss)
     init_lines = [
         "# auto-generated - do not edit\n",
         "",
         LICENSE,
         "# Classes load on first access. Both styles work:",
         "#   raw.functions.messages.GetHistory(...)   <- namespace style",
-        "#   raw.functions.GetHistory(...)            <- flat style (convenience)",
+        "#   raw.functions.GetHistory(...)            <- flat style (only for unambiguous names)",
         "",
         "import importlib as _il",
         "",
@@ -748,6 +759,14 @@ def write_namespace_pkg(
     ]
     for name in sorted(flat):
         init_lines.append(f"    {name!r}: {flat[name]!r},")
+    init_lines += [
+        "}",
+        "",
+        "# Names that exist in several namespaces have no flat form.",
+        "_AMBIGUOUS = {",
+    ]
+    for name in sorted(ambiguous):
+        init_lines.append(f"    {name!r}: {ambiguous[name]!r},")
     init_lines += [
         "}",
         "",
@@ -762,6 +781,11 @@ def write_namespace_pkg(
         "        return value",
         "    if name in _NAMESPACES:",
         "        return _il.import_module(f\"{__name__}.{name}\")",
+        "    if name in _AMBIGUOUS:",
+        "        raise AttributeError(",
+        "            f\"{name!r} exists in several namespaces ({', '.join(_AMBIGUOUS[name])}); \"",
+        "            f\"use raw.{__name__.rsplit('.', 1)[-1]}.<namespace>.{name}\"",
+        "        )",
         "    raise AttributeError(f\"module {__name__!r} has no attribute {name!r}\")",
         "",
         "",

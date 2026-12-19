@@ -87,10 +87,13 @@ Requests and objects can also be imported by name, without the namespace:
    raw.functions.GetHistory   # the same as raw.functions.messages.GetHistory
 
 These are the same classes as the namespaced ones, but prefer the namespaced
-form. 23 method names exist in more than one namespace, for example
-``CheckUsername`` and ``UpdateColor`` in ``account``, ``bots`` and
-``channels``. The plain name silently picks one of them (``channels`` for those),
-so you can end up calling a different method than you meant.
+form. A plain name that exists in more than one namespace is refused, because it
+could mean either one. ``raw.functions.CheckUsername``, for example, exists in
+``account``, ``bots`` and ``channels``, so it raises ``AttributeError`` and names
+the three. Use ``raw.functions.account.CheckUsername`` or the namespace you mean.
+
+For types, the plain name is the type that has no namespace. ``raw.types.Photo``
+is the ordinary ``Photo``, and the one in ``photos`` is ``raw.types.photos.Photo``.
 
 On the proxy, method names must be capitalised (``GetHistory``, not
 ``getHistory``) and arguments must be keywords.
