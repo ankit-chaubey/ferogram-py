@@ -217,14 +217,15 @@ class Message:
         await client.send_reaction(self.chat_id, self.id, emoji)
 
     async def download(self, path: str, *, on_progress: Any = None, handle: Any = None,
-                       quality: str = "original", cdn: bool = False) -> str:
+                       quality: "str | int" = "original", thumb: "bool | str | None" = None,
+                       cdn: bool = False) -> str:
         """Download this message's media to `path` and return the path.
 
-        `on_progress`, `handle`, `quality` and `cdn` work as in `download_media()`.
+        `on_progress`, `handle`, `quality`, `thumb` and `cdn` work as in `download_media()`.
         """
         return await self._require_client().download_media(
             self.chat_id, self.id, path, on_progress=on_progress, handle=handle, quality=quality,
-            cdn=cdn,
+            thumb=thumb, cdn=cdn,
         )
 
     async def delete(self, revoke: bool = True) -> None:

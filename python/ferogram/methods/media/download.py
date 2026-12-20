@@ -55,7 +55,8 @@ class DownloadMethods:
     async def download_media(self, peer: Peer, msg_id: int, path: str, *,
                              on_progress: "Callable[[int, int], None] | None" = None,
                              handle: "TransferHandle | None" = None,
-                             quality: str = "original", cdn: bool = False) -> str:
+                             quality: "str | int" = "original",
+                             thumb: "bool | str | None" = None, cdn: bool = False) -> str:
         """Download media from a message to a local file and return the path.
 
         Uses parallel worker connections opened on the DC the media lives on,
@@ -63,10 +64,24 @@ class DownloadMethods:
         total)` is called once per second and once at the end. Pass a
         TransferHandle to pause, resume or cancel.
 
-        `quality` picks a variant from the media's `alt_documents`: one of
-        `"original"` (default), `"highest"` or `"lowest"`. Media with no
-        alternates always uses `"original"`. Use `available_qualities()` to see
-        what is on offer.
+        `quality` chooses which version to download:
+
+        - `"original"` (default): the file as sent. For a photo this is the
+          largest size.
+        - `"highest"` and `"lowest"`: the best or lightest version.
+        - A video height such as `720` or `"720p"`: the tallest variant that is
+          not taller than that, or the smallest one if all are taller.
+        - A photo size letter such as `"m"` or `"x"`: that exact size.
+
+        Videos have several versions only when Telegram transcoded them, and a
+        photo always has several sizes. Plain files have one, so `quality` does
+        nothing for them. `available_qualities()` lists what a message offers.
+
+        `thumb` downloads a thumbnail of a file, video or audio instead of the
+        file itself: `True` or `"highest"` for the largest, `"lowest"`, or a
+        letter such as `"m"`. `available_thumbs()` lists them. A photo has no
+        thumbnails of its own, ask for a smaller size with `quality` instead.
+        Raises `ValueError` if the requested version doesn't exist.
 
         `cdn=True` opts in to Telegram's CDN: the file is requested with
         `cdn_supported`, and if Telegram redirects to a CDN DC the parts are
@@ -77,12 +92,13 @@ class DownloadMethods:
         redirected. Default is `False`.
         """
         return await run_with_progress(
-            lambda h: self._download_message_media(peer, msg_id, path, h, quality, cdn),
+            lambda h: self._download_message_media(peer, msg_id, path, h, quality, cdn, thumb),
             on_progress, handle,
         )
 
     async def iter_download(self, file: Any, *, offset: int = 0, limit: int | None = None,
-                            chunk_size: int | None = None, quality: str = "original") -> AsyncIterator[bytes]:
+                            chunk_size: int | None = None, quality: "str | int" = "original",
+                            thumb: "bool | str | None" = None) -> AsyncIterator[bytes]:
         """Stream a file from Telegram as `bytes` chunks, without writing it to disk::
 
             async for chunk in app.iter_download(message):
@@ -96,17 +112,15 @@ class DownloadMethods:
         you can fetch one range of a large file, for example to serve an HTTP range
         request. The first chunk is cut at `offset` and the last at `limit`.
         `chunk_size` must be a multiple of 4096 that divides 1048576 and is at most
-        524288, and defaults to what `download_media()` uses. `quality` works as in
+        524288, and defaults to what `download_media()` uses. `quality` and `thumb` work as in
         `download_media()`.
 
         This uses one connection, so `download_media()` is faster for saving a whole
         file.
         """
-        if quality not in ("original", "highest", "lowest"):
-            raise ValueError(f'unknown quality {quality!r}, use: "original" | "highest" | "lowest"')
         if offset < 0 or (limit is not None and limit < 0):
             raise ValueError("offset and limit cannot be negative")
-        location, file_size, dc_id = media_location(_media_dict(file), quality, self._dc_id)
+        location, file_size, dc_id = media_location(_media_dict(file), quality, self._dc_id, thumb)
         size = chunk_size or self._download_chunk_size(file_size)
         if size % 4096 or size > _MAX_CHUNK or (1 << 20) % size:
             raise ValueError("chunk_size must be a multiple of 4096 that divides 1048576 and is at most 524288")
@@ -172,13 +186,14 @@ class DownloadMethods:
                     await asyncio.gather(pending, return_exceptions=True)
 
     async def _download_message_media(self, peer: Peer, msg_id: int, path: str,
-                                      handle: "TransferHandle | None", quality: str,
-                                      cdn: bool = False) -> str:
+                                      handle: "TransferHandle | None", quality: "str | int",
+                                      cdn: bool = False, thumb: "bool | str | None" = None) -> str:
         msg = await self.get_message(peer, msg_id)
         if not msg:
             raise ValueError(f"Message {msg_id} not found")
         media = msg.raw.get("media", {})
-        return await self._download_media_object(media, path, handle=handle, quality=quality, cdn=cdn)
+        return await self._download_media_object(media, path, handle=handle, quality=quality, cdn=cdn,
+                                                 thumb=thumb)
 
 
     async def _download_sequential(self, out_path: str, location: dict, dc_id: int,

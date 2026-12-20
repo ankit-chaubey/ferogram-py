@@ -36,14 +36,11 @@ from .locate import media_location
 class DownloadImpl:
     async def _download_media_object(self, media: dict, path: str, *,
                                       handle: "TransferHandle | None" = None,
-                                      quality: str = "original", cdn: bool = False) -> str:
+                                      quality: "str | int" = "original", cdn: bool = False,
+                                      thumb: "bool | str | None" = None) -> str:
         if not isinstance(media, dict):
             raise ValueError("No media in message")
-        if quality not in ("original", "highest", "lowest"):
-            raise ValueError(
-                f'unknown quality {quality!r}, use: "original" | "highest" | "lowest"'
-            )
-        location, file_size, media_dc_id = media_location(media, quality, self._dc_id)
+        location, file_size, media_dc_id = media_location(media, quality, self._dc_id, thumb)
 
         chunk_size = self._download_chunk_size(file_size)
         n_workers  = self._download_worker_count(file_size)

@@ -13,7 +13,7 @@
 # and include the LICENSE-MIT or LICENSE-APACHE file from this repository.
 
 from .._internal import ContinuePropagation, SignInCodeInvalid, StopPropagation
-from ..quality import available_qualities
+from ..quality import available_qualities, available_thumbs
 from ..transfer import TransferCancelled, TransferHandle, TransferLimits
 from .main import Client
 
@@ -26,4 +26,5 @@ __all__ = [
     "TransferHandle",
     "TransferLimits",
     "available_qualities",
+    "available_thumbs",
 ]

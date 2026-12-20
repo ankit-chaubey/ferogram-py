@@ -30,7 +30,7 @@ if _main_file:
 atexit.register(time.sleep, 0.02)
 
 from .client import Client, StopPropagation, ContinuePropagation, TransferHandle, TransferCancelled
-from .client import TransferLimits, available_qualities
+from .client import TransferLimits, available_qualities, available_thumbs
 from . import filters
 from .errors import BadRequest, FloodWait, Forbidden, NotAcceptable, RpcError, ServerError, Unauthorized, retry_flood
 
@@ -69,7 +69,7 @@ __all__ = [
     "retry_flood",
     # Core
     "Client", "filters", "StopPropagation", "ContinuePropagation",
-    "TransferHandle", "TransferCancelled", "TransferLimits", "available_qualities",
+    "TransferHandle", "TransferCancelled", "TransferLimits", "available_qualities", "available_thumbs",
     # Session (Rust)
     "FileSession", "MemorySession", "StringSession",
     "SqliteSession", "CustomSession",

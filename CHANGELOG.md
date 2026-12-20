@@ -1,3 +1,10 @@
+## Unreleased
+
+### Added
+- `download_media()`, `iter_download()` and `Message.download()` take a photo size letter such as `quality="m"`, and a video height such as `quality=720` or `"720p"`, next to `"original"`, `"highest"` and `"lowest"`. `quality="lowest"` now downloads the smallest photo size instead of always the largest.
+- `thumb=` downloads the thumbnail of a file, video or audio: `True`, `"highest"`, `"lowest"` or a size letter.
+- `available_thumbs()` lists the thumbnails of a document, and `available_qualities()` now lists photo sizes as well as video variants.
+
 ## 0.5.8 (19-12-2026)
 
 ### Added
