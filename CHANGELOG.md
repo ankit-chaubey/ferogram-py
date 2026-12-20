@@ -1,11 +1,4 @@
-## Unreleased
-
-### Added
-- `download_media()`, `iter_download()` and `Message.download()` take a photo size letter such as `quality="m"`, and a video height such as `quality=720` or `"720p"`, next to `"original"`, `"highest"` and `"lowest"`. `quality="lowest"` now downloads the smallest photo size instead of always the largest.
-- `thumb=` downloads the thumbnail of a file, video or audio: `True`, `"highest"`, `"lowest"` or a size letter.
-- `available_thumbs()` lists the thumbnails of a document, and `available_qualities()` now lists photo sizes as well as video variants.
-
-## 0.5.8 (19-12-2026)
+## 0.5.8 (20-12-2026)
 
 ### Added
 - `iter_download()` streams a `Message`, `Photo` or `Document` as `bytes` chunks, from any offset and for any length, without writing it to disk.
@@ -20,6 +13,10 @@
 - `get_entity()` returns a `User` or `Chat` for any peer, and takes a list.
 - `iter_messages()` takes `search`, `from_user`, `filter`, `reply_to`, `reverse`, `ids`, `offset_date`, `min_id` and `max_id`. `search_messages()` passes them on, and `search_global()` takes `filter`.
 - `iter_participants()`, a `search` argument on `get_participants()`, the `"banned"` filter, member listing for basic groups, and `get_chat_member()`.
+- `download_media()`, `iter_download()` and `Message.download()` take a photo size letter such as `quality="m"`, and a video height such as `quality=720` or `"720p"`, next to `"original"`, `"highest"` and `"lowest"`. `quality="lowest"` now downloads the smallest photo size instead of always the largest.
+- `thumb=` downloads the thumbnail of a file, video or audio: `True`, `"highest"`, `"lowest"` or a size letter.
+- `available_thumbs()` lists the thumbnails of a document, and `available_qualities()` now lists photo sizes as well as video variants.
+
 
 ### Changed
 - `edit_message()`, `send_dice()`, `send_poll()` and `send_to_self()` return the `Message`, and `forward_messages()` returns the new messages as a list. They used to return `None`. `Message.edit()` and `Message.forward_to()` return them too. `send_dice()` and `send_poll()` also take `reply_to`, `reply_markup`, `silent` and the other send options.
