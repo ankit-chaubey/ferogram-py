@@ -96,6 +96,32 @@ class DownloadMethods:
             on_progress, handle,
         )
 
+    async def download_profile_photo(self, peer: Peer, path: str, *, big: bool = True,
+                                     on_progress: "Callable[[int, int], None] | None" = None,
+                                     handle: "TransferHandle | None" = None) -> "str | None":
+        """Download the current profile photo of a user, group or channel and return the path.
+
+        Returns None when the peer has no photo, or Telegram doesn't show it to this
+        account. `big=True` (default) is the full-size photo and `big=False` the small
+        version clients use as an avatar. `on_progress` and `handle` work as in
+        `download_media()`. To get a past profile photo, take it from
+        `get_chat_photos()` and pass it to `iter_download()`.
+        """
+        entity = await self.get_entity(peer)
+        photo = getattr(entity, "raw", {}).get("photo") if entity is not None else None
+        if not isinstance(photo, dict) or not photo.get("photo_id"):
+            return None
+        media = {
+            "_": "profilePhoto",
+            "peer": await self._resolve_peer(peer),
+            "photo_id": photo["photo_id"],
+            "dc_id": photo.get("dc_id") or self._dc_id,
+            "big": big,
+        }
+        return await run_with_progress(
+            lambda h: self._download_media_object(media, path, handle=h), on_progress, handle,
+        )
+
     async def iter_download(self, file: Any, *, offset: int = 0, limit: int | None = None,
                             chunk_size: int | None = None, quality: "str | int" = "original",
                             thumb: "bool | str | None" = None) -> AsyncIterator[bytes]:

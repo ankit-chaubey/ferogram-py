@@ -73,6 +73,21 @@ def media_location(media: dict, quality: "str | int", home_dc: int,
             "thumb_size": thumb_size,
         }
 
+    elif t == "profilePhoto":
+        if thumb is not None or quality != "original":
+            raise ValueError(
+                "quality and thumb do not apply to a profile photo, "
+                "use big=False for the small one"
+            )
+        location = {
+            "_": "inputPeerPhotoFileLocation",
+            "big": bool(media.get("big", True)),
+            "peer": media["peer"],
+            "photo_id": media["photo_id"],
+        }
+        # Telegram never sends a size for profile photos, so it stays 0 and
+        # the download reads until the file ends.
+        media_dc_id = media.get("dc_id") or home_dc
     else:
         raise ValueError(f"Unsupported media type: {t!r}")
     return location, file_size, media_dc_id

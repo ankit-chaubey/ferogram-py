@@ -228,6 +228,13 @@ class Message:
             thumb=thumb, cdn=cdn,
         )
 
+    async def get_media_group(self) -> "list[Message]":
+        """Return every message of the album this message belongs to, oldest first.
+
+        A message that is not part of an album returns a list with only itself.
+        """
+        return await self._require_client().get_media_group(self.chat_id, self.id)
+
     async def delete(self, revoke: bool = True) -> None:
         """Delete this message.
 

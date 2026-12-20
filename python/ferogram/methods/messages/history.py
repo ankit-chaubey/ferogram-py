@@ -73,6 +73,24 @@ class MessageHistoryMethods:
             req = {"_": "messages.getMessages", "id": ids}
         return self._wrap_messages(await self._rpc(req))
 
+    async def get_media_group(self, peer: Peer, msg_id: int) -> list[Message]:
+        """Return every message of the album that `msg_id` belongs to, oldest first.
+
+        Pass any one message of the album. A message that is not part of an album
+        returns a list with just that message. Raises `ValueError` if the message
+        does not exist. The other messages are looked up in the 20 IDs on each side,
+        which covers an album of 10 even when other messages arrived in between.
+        """
+        seeds = await self.get_messages_by_id(peer, [msg_id])
+        if not seeds:
+            raise ValueError(f"Message {msg_id} not found")
+        seed = seeds[0]
+        if not seed.grouped_id:
+            return [seed]
+        ids = list(range(max(1, msg_id - 20), msg_id + 21))
+        group = [m for m in await self.get_messages_by_id(peer, ids) if m.grouped_id == seed.grouped_id]
+        return sorted(group, key=lambda m: m.id)
+
     async def get_message(self, peer: Peer, msg_id: int) -> Message | None:
         """Fetch one message by ID, or None if it doesn't exist."""
         found = await self.get_messages_by_id(peer, [msg_id])

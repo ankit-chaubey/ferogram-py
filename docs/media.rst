@@ -97,6 +97,31 @@ the value to pass back:
 Sizes that Telegram stores inside the message itself, such as the tiny blurred
 preview, can't be downloaded and are left out of these lists.
 
+Profile photos
+~~~~~~~~~~~~~~
+
+``download_profile_photo()`` saves the current photo of a user, group or channel.
+It works from the peer alone, so you don't need a message. It returns ``None`` when
+there is no photo, or when Telegram doesn't show it to your account::
+
+    path = await app.download_profile_photo("@durov", "avatar.jpg")
+    small = await app.download_profile_photo(chat_id, "tiny.jpg", big=False)
+
+``big=False`` is the small version that clients use as an avatar. Earlier profile
+photos come from ``get_chat_photos()``, and you can save one with ``iter_download()``.
+
+Albums
+~~~~~~
+
+An album is several messages that share a ``grouped_id``. ``get_media_group()``
+takes any one of them and returns the whole album, oldest first, and
+``Message.get_media_group()`` does the same from the message itself::
+
+    for item in await message.get_media_group():
+        await item.download(f"album/{item.id}")
+
+A message that is not part of an album returns a list with only itself.
+
 .. autofunction:: ferogram.available_qualities
 
 .. autofunction:: ferogram.available_thumbs

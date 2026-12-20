@@ -25,7 +25,7 @@ SCHEMA = importlib.import_module("ferogram.raw.generated._tl_schema")._SCHEMA
 PACKAGE = support.PACKAGE_DIR
 
 # Dicts with an "_" key that are internal and not TL objects.
-INTERNAL = {"rpc_error"}
+INTERNAL = {"rpc_error", "profilePhoto"}
 
 # (file, constructor, problem) -> how many times it occurs
 KNOWN_ISSUES: Counter = Counter()
