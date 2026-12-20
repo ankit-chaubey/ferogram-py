@@ -37,6 +37,70 @@ anywhere. It can start at any byte and read a fixed length::
     async for chunk in app.iter_download(message, offset=1_000_000, limit=1_000_000):
         ...
 
+Quality, sizes and thumbnails
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Both methods take ``quality`` to choose which version of the media you get, and
+``thumb`` to get its thumbnail instead. Both ask Telegram for exactly that
+version, so you only download the bytes you want.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - ``quality``
+     - What you get
+   * - ``"original"`` (default)
+     - The media as sent. For a photo that is the largest size.
+   * - ``"highest"``, ``"lowest"``
+     - The best or the lightest version. For a photo, ``"lowest"`` is the
+       smallest size Telegram serves.
+   * - ``720`` or ``"720p"``
+     - A video variant. The tallest one that is not taller than that, or the
+       smallest if every one is taller.
+   * - ``"m"``, ``"x"``, ...
+     - A photo at exactly that size letter.
+
+.. code-block:: python
+
+   # a smaller photo
+   await app.download_media(chat, message.id, "small.jpg", quality="m")
+
+   # a 480p copy of a video, if Telegram has one that small
+   await app.download_media(chat, message.id, "clip.mp4", quality=480)
+
+   # the preview image of a video, audio file or document
+   await app.download_media(chat, message.id, "preview.jpg", thumb=True)
+
+A photo always has several sizes. A video has several only when Telegram
+transcoded it, and a plain file has one, so ``quality`` does nothing for a plain
+file. A height asked for on a video without variants downloads the video itself.
+Naming a photo size that doesn't exist raises ``ValueError`` and lists the ones
+that do. A photo has no thumbnail of its own, so ``thumb`` on a photo raises
+``ValueError``. Ask for a smaller size with ``quality`` instead.
+
+To see what a message offers, pass its raw media to ``available_qualities()`` and
+``available_thumbs()``. Both list the options smallest first, and each entry has
+the value to pass back:
+
+.. code-block:: python
+
+   media = message.raw["media"]
+
+   available_qualities(media)
+   # video: [{"width": 640, "height": 360, "size": 6000000}, ...]  use quality=360
+   # photo: [{"type": "m", "width": 320, "height": 320, "size": 5000}, ...]  use quality="m"
+
+   available_thumbs(media)
+   # [{"type": "m", "width": 320, "height": 320, "size": 3000}, ...]  use thumb="m"
+
+Sizes that Telegram stores inside the message itself, such as the tiny blurred
+preview, can't be downloaded and are left out of these lists.
+
+.. autofunction:: ferogram.available_qualities
+
+.. autofunction:: ferogram.available_thumbs
+
 .. autoclass:: ferogram.methods.media.download.DownloadMethods
 
 Uploading
