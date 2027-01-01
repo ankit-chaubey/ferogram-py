@@ -200,8 +200,7 @@ checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 [[package]]
 name = "ferogram-connect"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f0027d334ca5dc2ce92e16814d86e9f7e8483cfa61fd1cbf8d3fc469300289a2"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "ferogram-crypto",
  "ferogram-mtproto",
@@ -216,8 +215,7 @@ dependencies = [
 [[package]]
 name = "ferogram-crypto"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e15435c7024c7492f85a79ed5804e3a30ef3d72466fca729e9b1d39c51672b0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "aes",
  "ctr",
@@ -234,8 +232,7 @@ dependencies = [
 [[package]]
 name = "ferogram-msgbox"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3197ad6bf659325cc37dbc79f0d44430dd2244b83698ea4dbed656b7df2d324a"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "ferogram-tl-types",
  "tracing",
@@ -244,8 +241,7 @@ dependencies = [
 [[package]]
 name = "ferogram-mtproto"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ce20a9026ec1d2b1c9a5a2dcb2b18df77ca1c577ffeb100ac976d1655e5ab35"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "ferogram-crypto",
  "ferogram-tl-types",
@@ -257,8 +253,7 @@ dependencies = [
 [[package]]
 name = "ferogram-mtsender"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c557a52b8de98b7917e146655e85e8654b271b02c659b57596f6f366c5844ba1"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "ferogram-connect",
  "ferogram-crypto",
@@ -292,8 +287,7 @@ dependencies = [
 [[package]]
 name = "ferogram-session"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "921368d13cd6d0ac57990a5e041116b895757a38cc5960db09a8e4e81b76c520"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "base64",
  "rusqlite",
@@ -304,8 +298,7 @@ dependencies = [
 [[package]]
 name = "ferogram-tl-gen"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c11d01c781f4d0b2d989403e5a18e25f2a283eab6745dfc18e01ec6828ead7b6"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "ferogram-tl-parser",
 ]
@@ -313,14 +306,12 @@ dependencies = [
 [[package]]
 name = "ferogram-tl-parser"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8d5d42689c8466a9e0703f4dd01a6c148b9bae2803ff0fd4c77a9bea0354a6b"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 
 [[package]]
 name = "ferogram-tl-types"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0bd48fc137089308c06bc44a1749671edcffbfbda017de86edc68936d1c0eca3"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
 dependencies = [
  "ferogram-tl-gen",
  "ferogram-tl-parser",
