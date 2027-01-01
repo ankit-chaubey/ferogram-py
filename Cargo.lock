@@ -200,7 +200,7 @@ checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 [[package]]
 name = "ferogram-connect"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "ferogram-crypto",
  "ferogram-mtproto",
@@ -215,7 +215,7 @@ dependencies = [
 [[package]]
 name = "ferogram-crypto"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "aes",
  "ctr",
@@ -232,7 +232,7 @@ dependencies = [
 [[package]]
 name = "ferogram-msgbox"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "ferogram-tl-types",
  "tracing",
@@ -241,7 +241,7 @@ dependencies = [
 [[package]]
 name = "ferogram-mtproto"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "ferogram-crypto",
  "ferogram-tl-types",
@@ -253,7 +253,7 @@ dependencies = [
 [[package]]
 name = "ferogram-mtsender"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "ferogram-connect",
  "ferogram-crypto",
@@ -287,7 +287,7 @@ dependencies = [
 [[package]]
 name = "ferogram-session"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "base64",
  "rusqlite",
@@ -298,7 +298,7 @@ dependencies = [
 [[package]]
 name = "ferogram-tl-gen"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "ferogram-tl-parser",
 ]
@@ -306,12 +306,12 @@ dependencies = [
 [[package]]
 name = "ferogram-tl-parser"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 
 [[package]]
 name = "ferogram-tl-types"
 version = "0.7.0"
-source = "git+https://github.com/ankit-chaubey/ferogram?rev=1bcaee2575b6da61cb04c5cb364c457a13beece0#1bcaee2575b6da61cb04c5cb364c457a13beece0"
+source = "git+https://github.com/ankit-chaubey/ferogram?rev=dd1f24222880c93f999661e08bb4b4790f5d66fc#dd1f24222880c93f999661e08bb4b4790f5d66fc"
 dependencies = [
  "ferogram-tl-gen",
  "ferogram-tl-parser",

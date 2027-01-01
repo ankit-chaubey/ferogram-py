@@ -2,7 +2,7 @@
 
 ### Changed
 - Layer 239 (from 237), for both `schema/api.tl` and the Rust side.
-- ferogram crates 0.7.0, pinned to git rev `1bcaee2` because the crates.io release is still on layer 237.
+- ferogram crates 0.7.0, pinned to git rev `dd1f242` because the crates.io release is still on layer 237.
 - Constructor IDs changed for `message`, `updateChannelTooLong`, `messages.sendMedia`, `messages.editMessage`, `contacts.block`, `fragment.collectibleInfo` and others. Check raw calls that build or read them.
 
 ## 0.5.8 (20-12-2026)
