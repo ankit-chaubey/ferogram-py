@@ -24,10 +24,10 @@ from typing import NamedTuple
 TL_LINE = re.compile(
     r'^(\w[\w.]*)'
     r'#([0-9a-fA-F]+)'
-    r'((?:\s+[\w.]+:[^\s=]+)*)'
+    r'((?:\s+(?:\{\w+:Type\}|[\w.]+:[^\s=]+))*)'
     r'\s*=\s*([\w.<>]+);'
 )
-FIELD_RE   = re.compile(r'([\w.]+):([\w?.<>#]+)')
+FIELD_RE   = re.compile(r'([\w.]+):([\w?.<>#!]+)')
 FLAG_FIELD = re.compile(r'^(flags\d*)\.(\d+)\?(.+)$')
 
 PRIMITIVES = {"int", "long", "double", "string", "bytes", "Bool",
@@ -73,7 +73,8 @@ def parse_fields(raw: str) -> tuple[list[Field], dict[str, int]]:
     """
     fields: list[Field] = []
     flag_markers: dict[str, int] = {}
-    for fname, ftype in FIELD_RE.findall(raw):
+    # {X:Type} declares a generic and is not sent on the wire
+    for fname, ftype in FIELD_RE.findall(re.sub(r"\{[^}]*\}", "", raw)):
         if ftype == "#":
             flag_markers[fname] = len(fields)
             continue
