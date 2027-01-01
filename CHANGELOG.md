@@ -1,4 +1,4 @@
-## Unreleased
+## 0.5.9 (01-01-2027)
 
 ### Changed
 - Layer 239 (from 237), for both `schema/api.tl` and the Rust side.
